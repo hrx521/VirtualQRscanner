@@ -62,8 +62,35 @@ public static class ProtocolValidator
         return errors;
     }
 
-    public static IReadOnlyList<string> ValidateScan(ScanBody body)
+    /// <summary>把校验问题映射为协议错误码（决定回 E001/E006/E007/E005）。</summary>
+    public static string ToErrorCode(IReadOnlyList<string> problems)
     {
+        if (problems.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        string first = problems[0];
+
+        if (first.StartsWith("unsupported-version", StringComparison.Ordinal))
+        {
+            return ErrorCodes.VersionMismatch;
+        }
+
+        if (first.StartsWith("unsupported-type", StringComparison.Ordinal))
+        {
+            return ErrorCodes.UnsupportedType;
+        }
+
+        if (first.Contains("too-long", StringComparison.Ordinal))
+        {
+            return ErrorCodes.PayloadTooLarge;
+        }
+
+        return ErrorCodes.Malformed;
+    }
+
+    public static IReadOnlyList<string> ValidateScan(ScanBody body)    {
         var errors = new List<string>();
 
         if (string.IsNullOrWhiteSpace(body.ScanId))

@@ -1,8 +1,12 @@
 <Solution>
   <Project Path="src/VScan.Core/VScan.Core.csproj" />
   <Project Path="src/VScan.Protocol/VScan.Protocol.csproj" />
+  <Project Path="src/VScan.Server/VScan.Server.csproj" />
+  <Project Path="src/VScan.Client/VScan.Client.csproj" />
+  <Project Path="src/VScan.Simulator/VScan.Simulator.csproj" />
   <Project Path="src/VScan.Injection/VScan.Injection.csproj" />
   <Project Path="src/VScan.Spike.Injector/VScan.Spike.Injector.csproj" />
   <Project Path="tests/VScan.Core.Tests/VScan.Core.Tests.csproj" />
   <Project Path="tests/VScan.Protocol.Tests/VScan.Protocol.Tests.csproj" />
+  <Project Path="tests/VScan.Transport.Tests/VScan.Transport.Tests.csproj" />
 </Solution>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>VScan.Client</RootNamespace>
+    <Description>VScan 手机端 WS 客户端：握手、发送扫码、回执、重连、离线队列。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VScan.Protocol\VScan.Protocol.csproj" />
+  </ItemGroup>
+
+</Project>
