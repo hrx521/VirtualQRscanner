@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Https;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,9 @@ public sealed record ScanServerOptions
     public int Port { get; init; } = 47100;
     public required string PcId { get; init; }
     public required string PcName { get; init; }
+
+    /// <summary>提供证书即启用 HTTPS/WSS；为 null 时走明文（仅本机调试）。</summary>
+    public System.Security.Cryptography.X509Certificates.X509Certificate2? Certificate { get; init; }
 }
 
 /// <summary>
@@ -49,6 +53,12 @@ public sealed class ScanServer : IAsyncDisposable
     /// <summary>实际监听端口（Port=0 时为系统分配值）。</summary>
     public int Port { get; private set; }
 
+    /// <summary>启用 TLS 时的证书指纹（SHA-256，十六进制）；明文模式为 null。</summary>
+    public string? Fingerprint { get; private set; }
+
+    /// <summary>客户端应使用的 URI scheme。</summary>
+    public string Scheme => Fingerprint is null ? "ws" : "wss";
+
     public int SessionCount => _sessions.Count;
 
     public IReadOnlyCollection<DeviceSession> Sessions => _sessions.Values.ToArray();
@@ -61,7 +71,24 @@ public sealed class ScanServer : IAsyncDisposable
         });
 
         builder.Logging.ClearProviders();
-        builder.WebHost.UseUrls($"http://{_options.Host}:{_options.Port}");
+
+        if (_options.Certificate is { } certificate)
+        {
+            System.Net.IPAddress address = System.Net.IPAddress.TryParse(_options.Host, out var parsed)
+                ? parsed
+                : System.Net.IPAddress.Any;
+
+            builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(
+                address,
+                _options.Port,
+                listen => listen.UseHttps(certificate)));
+
+            Fingerprint = SelfSignedCertificate.Fingerprint(certificate);
+        }
+        else
+        {
+            builder.WebHost.UseUrls($"http://{_options.Host}:{_options.Port}");
+        }
 
         var application = builder.Build();
         application.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
@@ -300,15 +327,14 @@ public sealed class ScanServer : IAsyncDisposable
     private static Envelope Error(string code, string message)
         => Envelope.Create(MessageTypes.Error, new ErrorBody { Code = code, Message = message }, "pc");
 
-    private static int ResolvePort(WebApplication application)
+    private int ResolvePort(WebApplication application)
     {
         var feature = application.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>();
         string? address = feature?.Addresses.FirstOrDefault();
         if (address is null)
         {
-            return 0;
+            return _options.Port;
         }
-
         address = address.Replace("0.0.0.0", "127.0.0.1", StringComparison.Ordinal)
                          .Replace("[::]", "[::1]", StringComparison.Ordinal)
                          .Replace("*", "127.0.0.1", StringComparison.Ordinal);

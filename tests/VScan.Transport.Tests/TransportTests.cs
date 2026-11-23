@@ -139,8 +139,7 @@ public class TransportTests
     }
 
     [Fact(Timeout = 30_000)]
-    public async Task Server_Rejects_MalformedPayload()
-    {
+    public async Task Server_Rejects_MalformedPayload()    {
         await using var server = await StartServerAsync(
             (scan, _) => Task.FromResult(new ScanAckBody { ScanId = scan.ScanId, Result = AckResults.Injected }),
             () => { });

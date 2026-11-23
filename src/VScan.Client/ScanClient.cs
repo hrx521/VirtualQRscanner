@@ -15,6 +15,9 @@ public sealed record ScanClientOptions
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(5);
     public TimeSpan AckTimeout { get; init; } = TimeSpan.FromSeconds(5);
     public bool AutoReconnect { get; init; } = true;
+
+    /// <summary>服务端证书指纹（SHA-256 十六进制）。设置后只信任该证书；null 表示不做校验（仅限本机调试）。</summary>
+    public string? PinnedFingerprint { get; init; }
 }
 
 /// <summary>
@@ -128,6 +131,24 @@ public sealed class ScanClient : IAsyncDisposable
     {
         var socket = new ClientWebSocket();
         socket.Options.AddSubProtocol(ProtocolVersion.WebSocketSubProtocol);
+
+        if (!string.IsNullOrEmpty(_options.PinnedFingerprint))
+        {
+            string expected = _options.PinnedFingerprint;
+            socket.Options.RemoteCertificateValidationCallback = (_, certificate, _, _) =>
+            {
+                if (certificate is null)
+                {
+                    return false;
+                }
+
+                using var actual = System.Security.Cryptography.X509Certificates.X509CertificateLoader
+                    .LoadCertificate(certificate.GetRawCertData());
+                string fingerprint = Convert.ToHexString(
+                    System.Security.Cryptography.SHA256.HashData(actual.RawData));
+                return string.Equals(fingerprint, expected, StringComparison.OrdinalIgnoreCase);
+            };
+        }
 
         using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
         {
