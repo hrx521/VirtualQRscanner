@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="src/VScan.Core/VScan.Core.csproj" />
+  <Project Path="src/VScan.Injection/VScan.Injection.csproj" />
+  <Project Path="src/VScan.Spike.Injector/VScan.Spike.Injector.csproj" />
   <Project Path="tests/VScan.Core.Tests/VScan.Core.Tests.csproj" />
 </Solution>

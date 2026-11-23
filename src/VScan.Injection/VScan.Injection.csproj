@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>VScan.Injection</RootNamespace>
+    <Description>Windows 键盘注入：SendInput（Unicode/扫描码）+ 剪贴板兜底。</Description>
+    <!-- P/Invoke 采用 DllImport 以便同时支持数组与字符串封送；关闭"应改用 LibraryImport"的建议。 -->
+    <NoWarn>$(NoWarn);SYSLIB1054</NoWarn>
+  </PropertyGroup>
+
+</Project>
