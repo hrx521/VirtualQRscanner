@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "note": "把真实条目填进来；下面是格式示例，请整条替换。expectedCanonical 用现有扫码枪读出的串逐字符照抄。",
+  "items": [
+    {
+      "id": "001",
+      "file": "001_示例_导管_DataMatrix.jpg",
+      "symbology": "DataMatrix",
+      "expectedCanonical": "(01)06921041411591(11)230419(17)280418(10)B23100613(21)00226",
+      "expectedRawHex": "30 31 30 36 39 32 31 30 34 31 34 31 31 35 39 31 31 31 32 33 30 34 31 39 31 37 32 38 30 34 31 38 31 30 42 32 33 31 30 30 36 31 33 1D 32 31 30 30 32 32 36",
+      "expectedDi": "06921041411591",
+      "lot": "B23100613",
+      "exp": "2028-04-18",
+      "ser": "00226",
+      "difficulty": "normal",
+      "notes": "白色 Tyvek 袋，正面拍摄"
+    },
+    {
+      "id": "002",
+      "file": "002_示例_反光_DataMatrix.jpg",
+      "symbology": "DataMatrix",
+      "expectedCanonical": "",
+      "expectedRawHex": "",
+      "expectedDi": "",
+      "lot": "",
+      "exp": "",
+      "ser": "",
+      "difficulty": "glare",
+      "notes": "铝箔袋反光，暂时只有照片，读数待补"
+    }
+  ]
+}

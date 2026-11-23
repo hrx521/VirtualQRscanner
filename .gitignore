@@ -1,0 +1,23 @@
+# 构建产物
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# 本机临时文件
+.dsh-write-test.txt
+.dotnet-home/
+.nuget/
+.scratch/
+TestResults/
+
+# 样码原图：含厂商/批号信息，默认不入库（manifest.json 保留）
+samples/udi/*.jpg
+samples/udi/*.jpeg
+samples/udi/*.png
+
+# 运行期数据
+*.log
+logs/
+history.db
