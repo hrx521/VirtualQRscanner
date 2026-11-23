@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>VScan.Protocol</RootNamespace>
+    <Description>VScan 通信协议：信封、消息载荷、编解码、校验、与 Core 模型的映射。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VScan.Core\VScan.Core.csproj" />
+  </ItemGroup>
+
+</Project>
