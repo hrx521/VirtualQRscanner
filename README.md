@@ -16,7 +16,19 @@
 | [01-功能规划](docs/01-功能规划.md) | 定位、场景、带编号的功能需求、NFR、里程碑、风险、已确认决策 |
 | [02-架构与设计](docs/02-架构与设计.md) | 分层架构、领域模型、GS1 解析算法、手机/PC 详细设计、注入策略、M0 验证清单、ADR |
 | [03-通信协议](docs/03-通信协议与数据契约.md) | 消息信封、类型、状态机、幂等/离线补发、TLS 与配对、错误码 |
+| [04-实测记录](docs/04-实测记录.md) | 每项技术验证的环境、方法、结果与对设计的影响 |
 | [样码集](samples/README.md) | 真实 UDI 照片与清单的提交规范（解码验收用） |
+
+## 当前进度
+
+| 项 | 状态 |
+|---|---|
+| 设计文档 v0.1 | ✅ |
+| `VScan.Core` GS1/UDI 解析 | ✅ 34 条 AI 表、三级保真、28 个测试 |
+| `VScan.Injection` 键盘注入 | ✅ Unicode + 剪贴板路径通过 S4 自检；扫描码路径受输入法干扰，已降级 |
+| 传输层（WebSocket/配对/离线队列） | ⬜ |
+| Avalonia 手机端 + 相机 | ⬜ |
+| PC 端托盘应用 | ⬜ |
 
 ## 核心链路
 
@@ -37,7 +49,12 @@ PC  ：WS 服务端 → 去重 → 模板 → SendInput 注入前台焦点 → �
 
 ```powershell
 # 需要 .NET SDK 10.0.4xx（见 global.json）
-dotnet --version
+dotnet build VScan.slnx
+dotnet run --project tests/VScan.Core.Tests          # 单元测试（xUnit v3 进程内运行器）
+
+# S4 注入自检：自动开窗、注入、回读比对、1.5s 后关闭
+dotnet run --project src/VScan.Spike.Injector -- unicode    # 或 clipboard / scancode
 ```
 
-（工程骨架在 M1 阶段生成，当前仓库只有设计文档与样码目录。）
+> 本机若无法访问 nuget.org，在仓库根放置 `NuGet.Config` 指向本机缓存
+> （`fallbackPackageFolders`）。该文件已加入 `.gitignore`，因人而异。
