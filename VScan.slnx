@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/VScan.Core/VScan.Core.csproj" />
+  <Project Path="tests/VScan.Core.Tests/VScan.Core.Tests.csproj" />
+</Solution>

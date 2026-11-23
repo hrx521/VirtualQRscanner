@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>VScan.Core</RootNamespace>
+    <AssemblyName>VScan.Core</AssemblyName>
+    <Description>VScan 领域核心：扫码模型、GS1/UDI 解析、输出模板。无平台依赖。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Gs1\Resources\gs1-ai-table.json"
+                      LogicalName="VScan.Core.Gs1.Resources.gs1-ai-table.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VScan.Core.Tests" />
+  </ItemGroup>
+
+</Project>

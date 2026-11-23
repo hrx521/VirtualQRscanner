@@ -12,6 +12,9 @@ obj/
 .scratch/
 TestResults/
 
+# 本机离线还原配置（指向本机 NuGet 缓存，因人而异）
+NuGet.Config
+
 # 样码原图：含厂商/批号信息，默认不入库（manifest.json 保留）
 samples/udi/*.jpg
 samples/udi/*.jpeg
