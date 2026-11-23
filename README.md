@@ -25,10 +25,12 @@
 |---|---|
 | 设计文档 v0.1 | ✅ |
 | `VScan.Core` GS1/UDI 解析 | ✅ 34 条 AI 表、三级保真、28 个测试 |
+| `VScan.Protocol` 协议 v1 | ✅ 信封/载荷/校验/映射，9 个测试 |
+| `VScan.Server` + `VScan.Client` 传输 | ✅ WS 握手、回执、幂等、离线队列、重连，4 个集成测试 |
 | `VScan.Injection` 键盘注入 | ✅ Unicode + 剪贴板路径通过 S4 自检；扫描码路径受输入法干扰，已降级 |
-| 传输层（WebSocket/配对/离线队列） | ⬜ |
+| TLS + 二维码配对 + UDP 发现 | ⬜ 下一步 |
+| PC 端托盘应用（接线注入） | ⬜ |
 | Avalonia 手机端 + 相机 | ⬜ |
-| PC 端托盘应用 | ⬜ |
 
 ## 核心链路
 
@@ -54,6 +56,9 @@ dotnet run --project tests/VScan.Core.Tests          # 单元测试（xUnit v3 �
 
 # S4 注入自检：自动开窗、注入、回读比对、1.5s 后关闭
 dotnet run --project src/VScan.Spike.Injector -- unicode    # 或 clipboard / scancode
+
+# 端到端演示：进程内起服务端 + 模拟手机发 3 条扫码
+dotnet run --project src/VScan.Simulator -- --self-host --count 3
 ```
 
 > 本机若无法访问 nuget.org，在仓库根放置 `NuGet.Config` 指向本机缓存
