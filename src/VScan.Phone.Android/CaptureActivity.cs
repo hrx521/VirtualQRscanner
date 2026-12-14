@@ -49,9 +49,11 @@ internal static class CaptureActivityConfig
 public sealed class CaptureActivity : AppCompatActivity
 {
     public const string ExtraScanBody = "vscan.scanBody";
+    public const string ExtraContinuous = "vscan.continuous";
 
     private const int CameraPermissionRequest = 4101;
     private const int NonGs1GraceMs = 600;
+    private const int ContinuousDedupMs = 1500;
 
     private Handler? _handler;
     private IExecutorService? _executor;
@@ -60,19 +62,26 @@ public sealed class CaptureActivity : AppCompatActivity
     private ICamera? _camera;
     private ProcessCameraProvider? _cameraProvider;
     private PreviewView? _previewView;
+    private TextView? _hint;
     private Button? _torchButton;
     private bool _torchOn;
+    private bool _continuous;
     private View? _focusIndicator;
     private Java.Lang.Runnable? _hideFocusRunnable;
+    private Java.Lang.Runnable? _pendingRunnable;
     private ToneGenerator? _tone;
     private int _pendingScheduled;
     private int _completed;
     private ScanResult? _pending;
+    private int _submittedCount;
+    private string? _lastSubmittedKey;
+    private long _lastSubmittedAt;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
 
+        _continuous = Intent?.GetBooleanExtra(ExtraContinuous, false) == true;
         Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
 
         var root = new FrameLayout(this);
@@ -89,23 +98,25 @@ public sealed class CaptureActivity : AppCompatActivity
         _focusIndicator.Visibility = ViewStates.Invisible;
         root.AddView(_focusIndicator, new FrameLayout.LayoutParams(Dp(72), Dp(72)));
 
-        var hint = new TextView(this)
+        _hint = new TextView(this)
         {
-            Text = "对准 GS1 / UDI 码 · 点按画面对焦",
+            Text = _continuous
+                ? "连续扫码 · 已扫 0 条 · 点按画面对焦"
+                : "对准 GS1 / UDI 码 · 点按画面对焦",
         };
-        hint.SetTextColor(Color.White);
-        hint.SetTextSize(Android.Util.ComplexUnitType.Sp, 16);
-        hint.Gravity = GravityFlags.Center;
-        hint.SetBackgroundColor(Color.Argb(160, 0, 0, 0));
-        hint.SetPadding(Dp(16), Dp(12), Dp(16), Dp(12));
-        root.AddView(hint, new FrameLayout.LayoutParams(
+        _hint.SetTextColor(Color.White);
+        _hint.SetTextSize(Android.Util.ComplexUnitType.Sp, 16);
+        _hint.Gravity = GravityFlags.Center;
+        _hint.SetBackgroundColor(Color.Argb(160, 0, 0, 0));
+        _hint.SetPadding(Dp(16), Dp(12), Dp(16), Dp(12));
+        root.AddView(_hint, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.WrapContent,
             GravityFlags.Top));
 
         var cancel = new Button(this)
         {
-            Text = "取消",
+            Text = _continuous ? "完成" : "取消",
         };
         cancel.Click += (_, _) => Finish();
         root.AddView(cancel, new FrameLayout.LayoutParams(
@@ -369,6 +380,11 @@ public sealed class CaptureActivity : AppCompatActivity
 
     private void OnCandidates(IReadOnlyList<DecodedBarcode> candidates)
     {
+        if (Volatile.Read(ref _completed) != 0)
+        {
+            return;
+        }
+
         ScanResult? result = BarcodeCandidateSelector.Select(candidates);
         if (result is null)
         {
@@ -386,7 +402,9 @@ public sealed class CaptureActivity : AppCompatActivity
         Volatile.Write(ref _pending, result);
         if (Interlocked.Exchange(ref _pendingScheduled, 1) == 0)
         {
-            _handler?.PostDelayed(new Java.Lang.Runnable(FinalizePending), NonGs1GraceMs);
+            var runnable = new Java.Lang.Runnable(FinalizePending);
+            _pendingRunnable = runnable;
+            _handler?.PostDelayed(runnable, NonGs1GraceMs);
         }
     }
 
@@ -406,7 +424,10 @@ public sealed class CaptureActivity : AppCompatActivity
             return;
         }
 
-        _analyzer?.Stop();
+        if (!_continuous)
+        {
+            _analyzer?.Stop();
+        }
 
         ScanBody body;
         try
@@ -420,7 +441,7 @@ public sealed class CaptureActivity : AppCompatActivity
             return;
         }
 
-        string json = JsonSerializer.Serialize(body, ProtocolCodec.Options);
+        string? json = _continuous ? null : JsonSerializer.Serialize(body, ProtocolCodec.Options);
 #if DEBUG
         Android.Util.Log.Info(
             "VScanScan",
@@ -434,6 +455,12 @@ public sealed class CaptureActivity : AppCompatActivity
                 return;
             }
 
+            if (_continuous)
+            {
+                CompleteContinuousScan(body);
+                return;
+            }
+
             Feedback();
 
             var data = new Intent();
@@ -442,6 +469,64 @@ public sealed class CaptureActivity : AppCompatActivity
             Finish();
         }));
     }
+
+    private void CompleteContinuousScan(ScanBody body)
+    {
+        if (IsFinishing || IsDestroyed)
+        {
+            return;
+        }
+
+        string key = BuildDedupKey(body);
+        long now = SystemClock.ElapsedRealtime();
+        bool duplicate = string.Equals(_lastSubmittedKey, key, StringComparison.Ordinal)
+            && now - _lastSubmittedAt < ContinuousDedupMs;
+
+        if (!duplicate)
+        {
+            PhoneSession? session = PhoneServices.Session;
+            if (session is null)
+            {
+                ShowError("会话尚未初始化");
+                return;
+            }
+
+            _lastSubmittedKey = key;
+            _lastSubmittedAt = now;
+            _submittedCount++;
+            Feedback();
+            _ = session.SendAsync(body);
+            UpdateScanHint(body);
+        }
+
+        // 无论是否为重复码，都要重新打开扫描状态；重复码不发送也不响铃。
+        if (_pendingRunnable is not null)
+        {
+            _handler?.RemoveCallbacks(_pendingRunnable);
+            _pendingRunnable = null;
+        }
+
+        Volatile.Write(ref _pending, null);
+        Interlocked.Exchange(ref _pendingScheduled, 0);
+        Interlocked.Exchange(ref _completed, 0);
+    }
+
+    private void UpdateScanHint(ScanBody body)
+    {
+        if (_hint is null)
+        {
+            return;
+        }
+
+        string text = !string.IsNullOrEmpty(body.Gs1?.Canonical)
+            ? body.Gs1.Canonical
+            : body.Text.Replace("\u001D", " ");
+        string suffix = body.Gs1?.Fidelity is "Exact" or "Reconstructed" ? string.Empty : " · 非 UDI";
+        _hint.Text = $"已扫 {_submittedCount} 条 · {text}{suffix}";
+    }
+
+    private static string BuildDedupKey(ScanBody body)
+        => string.Concat(body.Symbology, "|", body.Gs1?.Fidelity, "|", body.Gs1?.Canonical, "|", body.Text);
 
     private void Feedback()
     {

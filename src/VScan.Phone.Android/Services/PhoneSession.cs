@@ -84,6 +84,13 @@ public sealed class PhoneSession
         }
     }
 
+    /// <summary>连续扫码偏好，跨启动保存。</summary>
+    public bool ContinuousScan
+    {
+        get => _prefs.GetBoolean("continuous", false);
+        set => _prefs.Edit()?.PutBoolean("continuous", value)?.Apply();
+    }
+
     public bool IsConnected => _client?.IsConnected == true;
 
     /// <summary>已连接过（或正在自动重连）且授权有效时允许扫码；暂时断线由离线队列兜底。</summary>

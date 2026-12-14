@@ -20,7 +20,7 @@ public class MainActivity : AvaloniaMainActivity
 {
     private const int CaptureRequest = 4102;
 
-    private Action? _scanRequest;
+    private Action<bool>? _scanRequest;
     private int _capturing;
 
     public static MainActivity? Current { get; private set; }
@@ -91,7 +91,7 @@ public class MainActivity : AvaloniaMainActivity
         _ = PhoneServices.Session.SendAsync(body);
     }
 
-    private void RequestScan()
+    private void RequestScan(bool continuous)
     {
         PhoneSession? session = PhoneServices.Session;
         if (session is null || !session.CanScan)
@@ -106,7 +106,9 @@ public class MainActivity : AvaloniaMainActivity
 
         try
         {
-            StartActivityForResult(new Intent(this, typeof(CaptureActivity)), CaptureRequest);
+            Intent intent = new Intent(this, typeof(CaptureActivity));
+            intent.PutExtra(CaptureActivity.ExtraContinuous, continuous);
+            StartActivityForResult(intent, CaptureRequest);
         }
         catch (Exception exception)
         {

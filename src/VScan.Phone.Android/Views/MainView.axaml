@@ -33,6 +33,7 @@
               HorizontalAlignment="Stretch"
               HorizontalContentAlignment="Center"
               FontSize="22" Padding="0,14" />
+      <CheckBox x:Name="ContinuousCheck" Content="连续扫码（相机保持打开，逐条发送）" />
       <TextBlock x:Name="ScanHint"
                  Text="连接 PC 并完成配对后可以扫码；结果自动发送到 PC 当前前台输入框。"
                  FontSize="12" Opacity="0.6" TextWrapping="Wrap" />

@@ -25,6 +25,7 @@ public partial class MainView : UserControl
 
         HostBox.Text = _session.Host;
         PortBox.Text = _session.Port.ToString(CultureInfo.InvariantCulture);
+        ContinuousCheck.IsChecked = _session.ContinuousScan;
         DeviceText.Text = $"本机：{_session.DeviceName} · {ShortId(_session.DeviceId)}";
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -75,7 +76,9 @@ public partial class MainView : UserControl
             return;
         }
 
-        PhoneServices.RequestScan?.Invoke();
+        bool continuous = ContinuousCheck.IsChecked == true;
+        _session.ContinuousScan = continuous;
+        PhoneServices.RequestScan?.Invoke(continuous);
     }
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
