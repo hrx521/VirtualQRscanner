@@ -62,6 +62,8 @@ public sealed class CaptureActivity : AppCompatActivity
     private PreviewView? _previewView;
     private Button? _torchButton;
     private bool _torchOn;
+    private View? _focusIndicator;
+    private Java.Lang.Runnable? _hideFocusRunnable;
     private ToneGenerator? _tone;
     private int _pendingScheduled;
     private int _completed;
@@ -80,9 +82,16 @@ public sealed class CaptureActivity : AppCompatActivity
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent));
 
+        _previewView.Touch += OnPreviewTouch;
+
+        _focusIndicator = new View(this);
+        _focusIndicator.SetBackgroundResource(Resource.Drawable.focus_ring);
+        _focusIndicator.Visibility = ViewStates.Invisible;
+        root.AddView(_focusIndicator, new FrameLayout.LayoutParams(Dp(72), Dp(72)));
+
         var hint = new TextView(this)
         {
-            Text = "对准 GS1 / UDI 码，自动识别",
+            Text = "对准 GS1 / UDI 码 · 点按画面对焦",
         };
         hint.SetTextColor(Color.White);
         hint.SetTextSize(Android.Util.ComplexUnitType.Sp, 16);
@@ -192,6 +201,82 @@ public sealed class CaptureActivity : AppCompatActivity
                 _torchButton.Text = "手电：关";
             }
         }
+    }
+
+    private void OnPreviewTouch(object? sender, View.TouchEventArgs e)
+    {
+        MotionEvent? motion = e.Event;
+        if (motion is null)
+        {
+            return;
+        }
+
+        if (motion.ActionMasked == MotionEventActions.Down)
+        {
+            TriggerFocus(motion.GetX(), motion.GetY());
+            e.Handled = true;
+        }
+    }
+
+    private void TriggerFocus(float x, float y)
+    {
+        if (_camera?.CameraControl is not { } control
+            || _previewView?.MeteringPointFactory is not { } factory)
+        {
+            return;
+        }
+
+        try
+        {
+            MeteringPoint? point = factory.CreatePoint(x, y);
+            if (point is null)
+            {
+                return;
+            }
+
+            FocusMeteringAction? action = new FocusMeteringAction.Builder(
+                    point,
+                    FocusMeteringAction.FlagAf | FocusMeteringAction.FlagAe)
+                .Build();
+            if (action is null)
+            {
+                return;
+            }
+
+            control.StartFocusAndMetering(action);
+            ShowFocusIndicator(x, y);
+        }
+        catch (Exception exception)
+        {
+            Android.Util.Log.Warn("VScan", "点击对焦失败: " + exception.Message);
+        }
+    }
+
+    private void ShowFocusIndicator(float x, float y)
+    {
+        if (_focusIndicator is null)
+        {
+            return;
+        }
+
+        int size = _focusIndicator.Width > 0 ? _focusIndicator.Width : Dp(72);
+        _focusIndicator.SetX(x - size / 2f);
+        _focusIndicator.SetY(y - size / 2f);
+        _focusIndicator.Visibility = ViewStates.Visible;
+
+        if (_hideFocusRunnable is not null)
+        {
+            _handler?.RemoveCallbacks(_hideFocusRunnable);
+        }
+
+        _hideFocusRunnable = new Java.Lang.Runnable(() =>
+        {
+            if (_focusIndicator is not null)
+            {
+                _focusIndicator.Visibility = ViewStates.Invisible;
+            }
+        });
+        _handler?.PostDelayed(_hideFocusRunnable, 700);
     }
 
     private void ToggleTorch()
