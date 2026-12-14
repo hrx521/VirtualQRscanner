@@ -101,12 +101,24 @@ public sealed record PairingQrPayload(
         query.TryGetValue("name", out string? name);
         query.TryGetValue("fp", out string? fingerprint);
 
+        string? normalizedFingerprint = null;
+        if (!string.IsNullOrWhiteSpace(fingerprint))
+        {
+            string fp = fingerprint.Trim();
+            if (fp.Length != 64 || !fp.All(char.IsAsciiHexDigit))
+            {
+                return false;
+            }
+
+            normalizedFingerprint = fp.ToUpperInvariant();
+        }
+
         payload = new PairingQrPayload(
             host,
             port,
             code,
             string.IsNullOrWhiteSpace(name) ? string.Empty : name.Trim(),
-            string.IsNullOrWhiteSpace(fingerprint) ? null : fingerprint.Trim());
+            normalizedFingerprint);
         return true;
     }
 

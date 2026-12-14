@@ -7,7 +7,7 @@ public class PairingQrPayloadTests
     [Fact]
     public void ToUri_ThenTryParse_RoundTrips()
     {
-        var payload = new PairingQrPayload("192.168.3.20", 47100, "123456", "PC & Lab", "ABCDEF");
+        var payload = new PairingQrPayload("192.168.3.20", 47100, "123456", "PC & Lab", new string('A', 64));
 
         string uri = payload.ToUri();
 
@@ -30,6 +30,25 @@ public class PairingQrPayloadTests
         Assert.Null(parsed.Fingerprint);
     }
 
+    [Fact]
+    public void TryParse_Fingerprint_IsNormalizedToUppercase()
+    {
+        string fingerprint = new('a', 64);
+        string uri = $"vscan://pair?v=1&host=192.168.1.2&port=47100&code=123456&fp={fingerprint}";
+
+        Assert.True(PairingQrPayload.TryParse(uri, out PairingQrPayload parsed));
+        Assert.Equal(new string('A', 64), parsed.Fingerprint);
+    }
+
+    [Fact]
+    public void TryParse_FingerprintWithNonHexCharacter_ReturnsFalse()
+    {
+        string fingerprint = new string('A', 63) + "G";
+        string uri = $"vscan://pair?v=1&host=192.168.1.2&port=47100&code=123456&fp={fingerprint}";
+
+        Assert.False(PairingQrPayload.TryParse(uri, out _));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -46,6 +65,7 @@ public class PairingQrPayloadTests
     [InlineData("vscan://pair?v=1&host=192.168.1.2&port=47100")]
     [InlineData("vscan://pair?v=1&host=192.168.1.2&port=47100&code=12345")]
     [InlineData("vscan://pair?v=1&host=192.168.1.2&port=47100&code=12345a")]
+    [InlineData("vscan://pair?v=1&host=192.168.1.2&port=47100&code=123456&fp=ABCDEF")]
     public void TryParse_InvalidPayload_ReturnsFalse(string? text)
     {
         Assert.False(PairingQrPayload.TryParse(text, out _));

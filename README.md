@@ -25,7 +25,7 @@
 |---|---|
 | 设计文档 v0.1 | ✅ |
 | `VScan.Core` GS1/UDI 解析 | ✅ 34 条 AI 表、三级保真、34 个测试 |
-| `VScan.Protocol` 协议 v1 | ✅ 信封/载荷/校验/映射，26 个测试 |
+| `VScan.Protocol` 协议 v1 | ✅ 信封/载荷/校验/映射，29 个测试 |
 | `VScan.Server` + `VScan.Client` 传输 | ✅ WS 握手、回执、幂等、离线队列、重连；配对与 UDP 发现；Transport 20 个（18 通过、2 个 TLS Skip） |
 | `VScan.Injection` 键盘注入 | ✅ Unicode + 剪贴板路径通过 S4 自检；扫描码路径受输入法干扰，已降级 |
 | 配对 / 白名单 / 配对二维码 / UDP 发现 | ⚠️ 6 位配对码、设备白名单 DPAPI 持久化、PC 配对二维码显示、手机扫码配对、手机 UDP 搜索 PC、发现返回源地址均已实现；桌面重启与真机验收待做（见 04-T4/T5/A5） |
