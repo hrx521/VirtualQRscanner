@@ -7,7 +7,7 @@
 | 运行时 | .NET 10 (LTS) / C# 14 |
 | UI | Avalonia 12.1.x |
 | 首期范围 | Android 手机端 + Windows PC 端，局域网 WiFi |
-| 状态 | M1 进行中：PC 端与手机端代码已就绪，手机端待真机验证 |
+| 状态 | M1 进行中：PC 端与手机端代码已就绪；手机端首轮真机启动闪退已定位并修复打包，待复测 |
 
 ## 文档
 
@@ -24,13 +24,13 @@
 | 项 | 状态 |
 |---|---|
 | 设计文档 v0.1 | ✅ |
-| `VScan.Core` GS1/UDI 解析 | ✅ 34 条 AI 表、三级保真、28 个测试 |
+| `VScan.Core` GS1/UDI 解析 | ✅ 34 条 AI 表、三级保真、34 个测试 |
 | `VScan.Protocol` 协议 v1 | ✅ 信封/载荷/校验/映射，9 个测试 |
 | `VScan.Server` + `VScan.Client` 传输 | ✅ WS 握手、回执、幂等、离线队列、重连；配对与 UDP 发现 |
 | `VScan.Injection` 键盘注入 | ✅ Unicode + 剪贴板路径通过 S4 自检；扫描码路径受输入法干扰，已降级 |
 | TLS + 配对 + UDP 发现 | ⚠️ 配对（6 位码、单次、5 分钟）与 UDP 发现已实现；TLS 代码就绪但本机无法握手（见 04-T2） |
 | PC 端托盘应用（接线注入） | ✅ 基础版：托盘、配对码、历史、暂停、结尾键；S5 通过（P95 238ms，04-S5） |
-| Avalonia 手机端 + 相机 | ⚠️ 代码完成、Debug APK 构建通过（CameraX 1.6.2 + ML Kit bundled，模型已进 APK）；**无真机/模拟器，运行时未验证**（见 04-A1） |
+| Avalonia 手机端 + 相机 | ⚠️ 代码完成；首版 APK 在 Redmi K50 上因“Fast Deployment 不含程序集 + 原生库被压缩”闪退，已改为自包含打包并待复测（见 04-A2） |
 
 ## 核心链路
 
@@ -72,12 +72,17 @@ dotnet run --project src/VScan.Desktop -c Debug
 $env:ANDROID_HOME = 'C:\Program Files (x86)\Android\android-sdk'
 $env:JAVA_HOME    = 'C:\Program Files\Android\openjdk\jdk-21.0.8'
 dotnet build src/VScan.Phone.Android -c Debug
-adb install -r src/VScan.Phone.Android/bin/Debug/net10.0-android/com.vscan.phone-Signed.apk
+
+# 项目已固定 EmbedAssembliesIntoApk=true / extractNativeLibs=false，产出可直接安装的自包含 APK。
+# 自包含调试包约 265MB；安装前建议先卸载旧的 Fast Deployment 版。
+adb uninstall com.vscan.phone
+adb install src/VScan.Phone.Android/bin/Debug/net10.0-android/com.vscan.phone-Signed.apk
 ```
 
 手机与 PC 需在**同一局域网**；手机输入 PC 的局域网 IP 与 PC 主窗口显示的 6 位配对码即可。
-APK 目前为 debug 签名，首次使用请手动授予相机权限。详细验证记录与未验证项见
-[04-实测记录](docs/04-实测记录.md) A1 节。
+APK 目前为 debug 签名，首次使用请手动授予相机权限。修改 Android 打包属性后要
+`dotnet clean` 或删除 `obj/bin` 再构建，避免复用旧的 fast-deploy 产物。
+详细验证记录与未验证项见 [04-实测记录](docs/04-实测记录.md) A1、A2 节。
 
 > 本机若无法访问 nuget.org，在仓库根放置 `NuGet.Config` 指向本机缓存
 > （`fallbackPackageFolders`）。该文件已加入 `.gitignore`，因人而异。

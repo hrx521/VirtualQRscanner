@@ -8,9 +8,21 @@
     <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
     <ApplicationId>com.vscan.phone</ApplicationId>
     <ApplicationTitle>VScan</ApplicationTitle>
-    <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.1</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!--
+      调试构建默认走 Fast Deployment（程序集不嵌入 APK，由 IDE 额外推到设备）。
+      本项目要产出可直接 adb install 的自包含 APK，所以始终把程序集打进 APK。
+      否则只装 APK 会因找不到 assemblies 在启动阶段由原生运行时 abort。
+    -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <!--
+      调试版默认把每个程序集做成 lib/<abi>/lib_*.dll.so，extractNativeLibs=false 时全部要 STORED，
+      两个 ABI 会把 APK 撑到约 300MB。改用单个 assembly store（libassembly-store.so，本身也是 STORED），
+      仍然是自包含 APK，但体积和条目数明显减少。
+    -->
+    <AndroidUseAssemblyStore>true</AndroidUseAssemblyStore>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
     <AndroidUseDefaultAotProfile>false</AndroidUseDefaultAotProfile>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
