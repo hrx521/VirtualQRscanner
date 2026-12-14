@@ -2,9 +2,28 @@ using VScan.Protocol;
 
 namespace VScan.Phone.Models;
 
-/// <summary>手机端最近扫码历史（内存态，最多 200 条）。</summary>
+/// <summary>手机端最近扫码历史（内存态 + 本地 JSON，最多 200 条）。</summary>
 public sealed class PhoneHistoryItem
 {
+    /// <summary>从本地历史文件恢复。</summary>
+    public PhoneHistoryItem(
+        string scanId,
+        string title,
+        string detail,
+        string symbology,
+        string fidelity,
+        string ackResult,
+        string ackText)
+    {
+        ScanId = scanId;
+        Title = title;
+        Detail = detail;
+        Symbology = symbology;
+        Fidelity = fidelity;
+        AckResult = ackResult;
+        AckText = ackText;
+    }
+
     public PhoneHistoryItem(ScanBody body)
     {
         ScanId = body.ScanId;

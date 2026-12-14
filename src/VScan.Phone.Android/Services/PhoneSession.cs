@@ -15,6 +15,7 @@ public sealed class PhoneSession
     private const int MaxHistory = 200;
 
     private readonly ISharedPreferences _prefs;
+    private readonly PhoneHistoryStore _historyStore;
     private readonly object _gate = new();
     private readonly List<PhoneHistoryItem> _history = [];
     private ScanClient? _client;
@@ -45,6 +46,11 @@ public sealed class PhoneSession
 
         DeviceId = deviceId;
         DeviceName = Build.Model ?? "Android";
+
+        string filesDir = context.FilesDir?.AbsolutePath
+            ?? throw new InvalidOperationException("无法定位应用私有目录");
+        _historyStore = new PhoneHistoryStore(filesDir);
+        _history.AddRange(_historyStore.Load());
     }
 
     public string DeviceId { get; }
@@ -285,6 +291,8 @@ public sealed class PhoneSession
             {
                 _history.RemoveRange(MaxHistory, _history.Count - MaxHistory);
             }
+
+            SaveHistoryLocked();
         }
 
         HistoryChanged?.Invoke();
@@ -295,6 +303,7 @@ public sealed class PhoneSession
             lock (_gate)
             {
                 item.AckText = "未连接，未发送";
+                SaveHistoryLocked();
             }
 
             HistoryChanged?.Invoke();
@@ -310,6 +319,7 @@ public sealed class PhoneSession
                 lock (_gate)
                 {
                     item.AckText = connected ? "等待回执超时" : "离线，已入队";
+                    SaveHistoryLocked();
                 }
 
                 HistoryChanged?.Invoke();
@@ -321,6 +331,7 @@ public sealed class PhoneSession
             {
                 item.AckResult = AckResults.Failed;
                 item.AckText = "发送失败：" + exception.Message;
+                SaveHistoryLocked();
             }
 
             HistoryChanged?.Invoke();
@@ -356,11 +367,15 @@ public sealed class PhoneSession
             {
                 item.AckResult = ack.Result;
                 item.AckText = DescribeAck(ack);
+                SaveHistoryLocked();
             }
         }
 
         HistoryChanged?.Invoke();
     }
+
+    /// <summary>必须在持有 _gate 时调用，保证写入的历史快照与内存状态一致。</summary>
+    private void SaveHistoryLocked() => _historyStore.Save(_history);
 
     private void OnPaired(PairOkBody body)
     {

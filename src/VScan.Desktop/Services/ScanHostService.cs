@@ -16,9 +16,16 @@ public sealed class ScanHostService : IAsyncDisposable
 {
     private readonly ScanServer _server;
     private readonly KeyboardInjector _injector = new();
+    private readonly IHistoryStore? _historyStore;
 
-    public ScanHostService(string pcId, string pcName, IPairingStore? pairingStore = null)
+    public ScanHostService(
+        string pcId,
+        string pcName,
+        IPairingStore? pairingStore = null,
+        IHistoryStore? historyStore = null)
     {
+        _historyStore = historyStore;
+
         _server = new ScanServer(new ScanServerOptions
         {
             Host = "0.0.0.0",
@@ -33,6 +40,14 @@ public sealed class ScanHostService : IAsyncDisposable
         _server.ScanHandler = HandleScanAsync;
         _server.DeviceConnected += (_, _) => StateChanged?.Invoke();
         _server.DeviceDisconnected += (_, _) => StateChanged?.Invoke();
+
+        if (historyStore is not null)
+        {
+            foreach (ScanHistoryItem item in historyStore.Load())
+            {
+                History.Add(item);
+            }
+        }
     }
 
     public ScanServer Server => _server;
@@ -149,6 +164,8 @@ public sealed class ScanHostService : IAsyncDisposable
             {
                 History.RemoveAt(History.Count - 1);
             }
+
+            _historyStore?.Save(History);
         }
 
         if (Dispatcher.UIThread.CheckAccess())
