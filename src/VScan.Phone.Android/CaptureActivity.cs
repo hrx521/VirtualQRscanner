@@ -57,8 +57,11 @@ public sealed class CaptureActivity : AppCompatActivity
     private IExecutorService? _executor;
     private CaptureAnalyzer? _analyzer;
     private ImageAnalysis? _analysis;
+    private ICamera? _camera;
     private ProcessCameraProvider? _cameraProvider;
     private PreviewView? _previewView;
+    private Button? _torchButton;
+    private bool _torchOn;
     private ToneGenerator? _tone;
     private int _pendingScheduled;
     private int _completed;
@@ -101,6 +104,21 @@ public sealed class CaptureActivity : AppCompatActivity
             ViewGroup.LayoutParams.WrapContent,
             GravityFlags.Bottom | GravityFlags.CenterHorizontal)
         {
+            BottomMargin = Dp(40),
+        });
+
+        _torchButton = new Button(this)
+        {
+            Text = "手电：关",
+            Enabled = false,
+        };
+        _torchButton.Click += (_, _) => ToggleTorch();
+        root.AddView(_torchButton, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent,
+            ViewGroup.LayoutParams.WrapContent,
+            GravityFlags.Bottom | GravityFlags.End)
+        {
+            RightMargin = Dp(20),
             BottomMargin = Dp(40),
         });
 
@@ -152,6 +170,53 @@ public sealed class CaptureActivity : AppCompatActivity
         base.OnDestroy();
     }
 
+    protected override void OnPause()
+    {
+        base.OnPause();
+
+        // 相机可能因生命周期暂停而自动关闭手电；同步 UI，避免按钮显示“开”但灯已灭。
+        if (_torchOn)
+        {
+            try
+            {
+                _camera?.CameraControl?.EnableTorch(false);
+            }
+            catch (Exception exception)
+            {
+                Android.Util.Log.Warn("VScan", "关闭手电失败: " + exception.Message);
+            }
+
+            _torchOn = false;
+            if (_torchButton is not null)
+            {
+                _torchButton.Text = "手电：关";
+            }
+        }
+    }
+
+    private void ToggleTorch()
+    {
+        if (_camera?.CameraInfo?.HasFlashUnit != true)
+        {
+            return;
+        }
+
+        bool target = !_torchOn;
+        try
+        {
+            _camera.CameraControl?.EnableTorch(target);
+            _torchOn = target;
+            if (_torchButton is not null)
+            {
+                _torchButton.Text = target ? "手电：开" : "手电：关";
+            }
+        }
+        catch (Exception exception)
+        {
+            Android.Util.Log.Warn("VScan", "切换手电失败: " + exception.Message);
+        }
+    }
+
     private void StartCamera()
     {
         IListenableFuture future = ProcessCameraProvider.GetInstance(this);
@@ -200,7 +265,15 @@ public sealed class CaptureActivity : AppCompatActivity
             analysis.SetAnalyzer(_executor, _analyzer);
 
             provider.UnbindAll();
-            provider.BindToLifecycle(this, selector, preview, analysis);
+            _camera = provider.BindToLifecycle(this, selector, preview, analysis);
+
+            bool hasFlash = _camera?.CameraInfo?.HasFlashUnit == true;
+            _torchOn = false;
+            if (_torchButton is not null)
+            {
+                _torchButton.Enabled = hasFlash;
+                _torchButton.Text = hasFlash ? "手电：关" : "无手电";
+            }
         }
         catch (Exception exception)
         {
