@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using VScan.Client;
 using VScan.Phone.Models;
 using VScan.Phone.Services;
 using VScan.Protocol;
@@ -13,6 +14,9 @@ public partial class MainView : UserControl
     private readonly PhoneSession _session;
     private readonly DispatcherTimer _timer;
     private bool _subscribed;
+    private bool _discovering;
+    private string? _localStatus;
+    private DateTime _localStatusUntil;
 
     public MainView()
         : this(PhoneServices.Session)
@@ -48,7 +52,7 @@ public partial class MainView : UserControl
         string host = HostBox.Text?.Trim() ?? string.Empty;
         if (!int.TryParse(PortBox.Text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int port))
         {
-            StatusText.Text = "端口必须是数字";
+            SetLocalStatus("端口必须是数字");
             return;
         }
 
@@ -61,7 +65,7 @@ public partial class MainView : UserControl
         string code = PairCodeBox.Text?.Trim() ?? string.Empty;
         if (code.Length != 6 || !code.All(char.IsAsciiDigit))
         {
-            StatusText.Text = "配对码是 6 位数字";
+            SetLocalStatus("配对码是 6 位数字");
             return;
         }
 
@@ -73,7 +77,7 @@ public partial class MainView : UserControl
     {
         if (!_session.CanScan)
         {
-            StatusText.Text = "请先连接 PC 并完成配对";
+            SetLocalStatus("请先连接 PC 并完成配对");
             return;
         }
 
@@ -86,12 +90,52 @@ public partial class MainView : UserControl
     {
         if (PhoneServices.RequestPairingScan is null)
         {
-            StatusText.Text = "当前无法打开相机";
+            SetLocalStatus("当前无法打开相机");
             return;
         }
 
-        StatusText.Text = "请扫描 PC 上的配对二维码…";
+        SetLocalStatus("请扫描 PC 上的配对二维码…");
         PhoneServices.RequestPairingScan();
+    }
+
+    private async void OnDiscoverClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_discovering)
+        {
+            return;
+        }
+
+        _discovering = true;
+        DiscoverButton.IsEnabled = false;
+        SetLocalStatus("正在搜索局域网 PC…", 4);
+
+        try
+        {
+            IReadOnlyList<DiscoveredPc> found = await PhoneDiscovery.DiscoverAsync(TimeSpan.FromSeconds(2));
+            if (found.Count == 0)
+            {
+                SetLocalStatus("未发现 PC：确认手机与 PC 在同一 Wi-Fi，且 PC 已启动 VScan 服务", 6);
+                return;
+            }
+
+            DiscoveredPc first = found[0];
+            HostBox.Text = first.Address.ToString();
+            PortBox.Text = (first.Info.Port > 0 ? first.Info.Port : 47100).ToString(CultureInfo.InvariantCulture);
+            string names = string.Join(
+                "、",
+                found.Take(3).Select(item => $"{item.Info.Name} ({item.Address})"));
+            string more = found.Count > 3 ? $" 等 {found.Count} 台" : string.Empty;
+            SetLocalStatus($"发现 {found.Count} 台：{names}{more}；已填入第一台", 6);
+        }
+        catch (Exception exception)
+        {
+            SetLocalStatus("搜索失败：" + exception.Message, 6);
+        }
+        finally
+        {
+            _discovering = false;
+            DiscoverButton.IsEnabled = true;
+        }
     }
 
     private void OnPairingQrScanned(string uri) =>
@@ -107,14 +151,13 @@ public partial class MainView : UserControl
 
         if (!PairingQrPayload.TryParse(uri, out PairingQrPayload payload))
         {
-            StatusText.Text = "扫描到的不是 VScan 配对二维码";
+            SetLocalStatus("扫描到的不是 VScan 配对二维码");
             return;
         }
 
         HostBox.Text = payload.Host;
         PortBox.Text = payload.Port.ToString(CultureInfo.InvariantCulture);
         PairCodeBox.Text = payload.Code;
-        StatusText.Text = $"正在连接 {payload.Host}:{payload.Port}…";
 
         bool sameTarget = _session.IsConnected
             && string.Equals(_session.Host, payload.Host, StringComparison.OrdinalIgnoreCase)
@@ -191,9 +234,25 @@ public partial class MainView : UserControl
             }
         });
 
+    private void SetLocalStatus(string text, int seconds = 4)
+    {
+        _localStatus = text;
+        _localStatusUntil = DateTime.UtcNow.AddSeconds(seconds);
+        StatusText.Text = text;
+    }
+
     private void RefreshState()
     {
-        StatusText.Text = _session.Status;
+        if (_localStatus is not null && DateTime.UtcNow < _localStatusUntil)
+        {
+            StatusText.Text = _localStatus;
+        }
+        else
+        {
+            _localStatus = null;
+            StatusText.Text = _session.Status;
+        }
+
         ConnectButton.Content = _session.IsConnected ? "断开" : "连接";
         PairButton.IsEnabled = _session.IsConnected;
         PairButton.Content = _session.IsAuthorized ? "重新配对" : "配对";
