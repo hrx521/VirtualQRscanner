@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using VScan.Phone.Models;
 using VScan.Phone.Services;
+using VScan.Protocol;
 
 namespace VScan.Phone.Views;
 
@@ -81,18 +82,82 @@ public partial class MainView : UserControl
         PhoneServices.RequestScan?.Invoke(continuous);
     }
 
+    private void OnPairingScanClicked(object? sender, RoutedEventArgs e)
+    {
+        if (PhoneServices.RequestPairingScan is null)
+        {
+            StatusText.Text = "当前无法打开相机";
+            return;
+        }
+
+        StatusText.Text = "请扫描 PC 上的配对二维码…";
+        PhoneServices.RequestPairingScan();
+    }
+
+    private void OnPairingQrScanned(string uri) =>
+        Dispatcher.UIThread.Post(HandlePendingPairingUri);
+
+    private async void HandlePendingPairingUri()
+    {
+        string? uri = PhoneServices.ConsumePendingPairingUri();
+        if (uri is null)
+        {
+            return;
+        }
+
+        if (!PairingQrPayload.TryParse(uri, out PairingQrPayload payload))
+        {
+            StatusText.Text = "扫描到的不是 VScan 配对二维码";
+            return;
+        }
+
+        HostBox.Text = payload.Host;
+        PortBox.Text = payload.Port.ToString(CultureInfo.InvariantCulture);
+        PairCodeBox.Text = payload.Code;
+        StatusText.Text = $"正在连接 {payload.Host}:{payload.Port}…";
+
+        bool sameTarget = _session.IsConnected
+            && string.Equals(_session.Host, payload.Host, StringComparison.OrdinalIgnoreCase)
+            && _session.Port == payload.Port;
+
+        if (!sameTarget)
+        {
+            await _session.ConnectAsync(payload.Host, payload.Port);
+        }
+
+        if (!_session.IsConnected)
+        {
+            RefreshState();
+            return;
+        }
+
+        if (!_session.IsAuthorized)
+        {
+            await _session.PairAsync(payload.Code);
+        }
+
+        if (_session.IsAuthorized)
+        {
+            PairCodeBox.Text = string.Empty;
+        }
+
+        RefreshState();
+    }
+
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
         if (!_subscribed)
         {
             _session.StateChanged += OnStateChanged;
             _session.HistoryChanged += OnHistoryChanged;
+            PhoneServices.PairingQrScanned += OnPairingQrScanned;
             _subscribed = true;
         }
 
         _timer.Start();
         RefreshState();
         RefreshHistory();
+        HandlePendingPairingUri();
     }
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
@@ -101,6 +166,7 @@ public partial class MainView : UserControl
         {
             _session.StateChanged -= OnStateChanged;
             _session.HistoryChanged -= OnHistoryChanged;
+            PhoneServices.PairingQrScanned -= OnPairingQrScanned;
             _subscribed = false;
         }
 

@@ -21,6 +21,7 @@ public class MainActivity : AvaloniaMainActivity
     private const int CaptureRequest = 4102;
 
     private Action<bool>? _scanRequest;
+    private Action? _pairingScanRequest;
     private int _capturing;
 
     public static MainActivity? Current { get; private set; }
@@ -32,6 +33,8 @@ public class MainActivity : AvaloniaMainActivity
 
         _scanRequest = RequestScan;
         PhoneServices.RequestScan = _scanRequest;
+        _pairingScanRequest = RequestPairingScan;
+        PhoneServices.RequestPairingScan = _pairingScanRequest;
     }
 
     protected override void OnDestroy()
@@ -44,6 +47,11 @@ public class MainActivity : AvaloniaMainActivity
         if (ReferenceEquals(PhoneServices.RequestScan, _scanRequest))
         {
             PhoneServices.RequestScan = null;
+        }
+
+        if (ReferenceEquals(PhoneServices.RequestPairingScan, _pairingScanRequest))
+        {
+            PhoneServices.RequestPairingScan = null;
         }
 
         base.OnDestroy();
@@ -62,6 +70,13 @@ public class MainActivity : AvaloniaMainActivity
 
         if (resultCode != Result.Ok || data is null)
         {
+            return;
+        }
+
+        string? pairingUri = data.GetStringExtra(CaptureActivity.ExtraPairingUri);
+        if (!string.IsNullOrEmpty(pairingUri))
+        {
+            PhoneServices.NotifyPairingQrScanned(pairingUri);
             return;
         }
 
@@ -89,6 +104,27 @@ public class MainActivity : AvaloniaMainActivity
         }
 
         _ = PhoneServices.Session.SendAsync(body);
+    }
+
+    private void RequestPairingScan()
+    {
+        if (Interlocked.Exchange(ref _capturing, 1) == 1)
+        {
+            return;
+        }
+
+        try
+        {
+            Intent intent = new Intent(this, typeof(CaptureActivity));
+            intent.PutExtra(CaptureActivity.ExtraPairing, true);
+            StartActivityForResult(intent, CaptureRequest);
+        }
+        catch (Exception exception)
+        {
+            Interlocked.Exchange(ref _capturing, 0);
+            Android.Util.Log.Error("VScan", "打开配对扫码页失败: " + exception);
+            Toast.MakeText(this, "无法打开相机：" + exception.Message, ToastLength.Long)?.Show();
+        }
     }
 
     private void RequestScan(bool continuous)

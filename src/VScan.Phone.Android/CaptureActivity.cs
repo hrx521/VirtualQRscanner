@@ -50,6 +50,8 @@ public sealed class CaptureActivity : AppCompatActivity
 {
     public const string ExtraScanBody = "vscan.scanBody";
     public const string ExtraContinuous = "vscan.continuous";
+    public const string ExtraPairing = "vscan.pairing";
+    public const string ExtraPairingUri = "vscan.pairingUri";
 
     private const int CameraPermissionRequest = 4101;
     private const int NonGs1GraceMs = 600;
@@ -66,6 +68,7 @@ public sealed class CaptureActivity : AppCompatActivity
     private Button? _torchButton;
     private bool _torchOn;
     private bool _continuous;
+    private bool _pairing;
     private View? _focusIndicator;
     private Java.Lang.Runnable? _hideFocusRunnable;
     private Java.Lang.Runnable? _pendingRunnable;
@@ -81,7 +84,8 @@ public sealed class CaptureActivity : AppCompatActivity
     {
         base.OnCreate(savedInstanceState);
 
-        _continuous = Intent?.GetBooleanExtra(ExtraContinuous, false) == true;
+        _pairing = Intent?.GetBooleanExtra(ExtraPairing, false) == true;
+        _continuous = !_pairing && Intent?.GetBooleanExtra(ExtraContinuous, false) == true;
         Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
 
         var root = new FrameLayout(this);
@@ -100,9 +104,11 @@ public sealed class CaptureActivity : AppCompatActivity
 
         _hint = new TextView(this)
         {
-            Text = _continuous
-                ? "连续扫码 · 已扫 0 条 · 点按画面对焦"
-                : "对准 GS1 / UDI 码 · 点按画面对焦",
+            Text = _pairing
+                ? "扫描 PC 上的 VScan 配对二维码"
+                : _continuous
+                    ? "连续扫码 · 已扫 0 条 · 点按画面对焦"
+                    : "对准 GS1 / UDI 码 · 点按画面对焦",
         };
         _hint.SetTextColor(Color.White);
         _hint.SetTextSize(Android.Util.ComplexUnitType.Sp, 16);
@@ -385,6 +391,21 @@ public sealed class CaptureActivity : AppCompatActivity
             return;
         }
 
+        if (_pairing)
+        {
+            foreach (DecodedBarcode candidate in candidates)
+            {
+                if (!string.IsNullOrEmpty(candidate.Text)
+                    && PairingQrPayload.TryParse(candidate.Text, out _))
+                {
+                    FinalizePairingQr(candidate.Text);
+                    return;
+                }
+            }
+
+            return;
+        }
+
         ScanResult? result = BarcodeCandidateSelector.Select(candidates);
         if (result is null)
         {
@@ -415,6 +436,31 @@ public sealed class CaptureActivity : AppCompatActivity
         {
             FinalizeScan(pending);
         }
+    }
+
+    private void FinalizePairingQr(string uri)
+    {
+        if (Interlocked.Exchange(ref _completed, 1) == 1)
+        {
+            return;
+        }
+
+        _analyzer?.Stop();
+
+        RunOnUiThread(new Java.Lang.Runnable(() =>
+        {
+            if (IsFinishing || IsDestroyed)
+            {
+                return;
+            }
+
+            Feedback();
+
+            var data = new Intent();
+            data.PutExtra(ExtraPairingUri, uri);
+            SetResult(Result.Ok, data);
+            Finish();
+        }));
     }
 
     private void FinalizeScan(ScanResult result)
