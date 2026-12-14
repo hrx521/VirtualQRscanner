@@ -11,8 +11,23 @@
     <PackageVersion Include="ZXing.Net" Version="0.16.10" />
     <PackageVersion Include="Avalonia" Version="12.1.6" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.1.6" />
+    <PackageVersion Include="Avalonia.Android" Version="12.1.6" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.6" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <PackageVersion Include="SkiaSharp" Version="3.119.4" />
+
+    <!-- Android 相机与解码（ML Kit bundled，不依赖 GMS） -->
+    <!-- CameraX 1.7.0 的绑定与 Avalonia 12 传递的 Lifecycle 2.11.0.1 冲突，且其 Video 依赖了
+         尚未发布的 Guava.ListenableFuture 9999.0.0.1；1.6.2 与二者兼容。 -->
+    <PackageVersion Include="Xamarin.AndroidX.Camera.Core" Version="1.6.2" />
+    <PackageVersion Include="Xamarin.AndroidX.Camera.Camera2" Version="1.6.2" />
+    <PackageVersion Include="Xamarin.AndroidX.Camera.Lifecycle" Version="1.6.2" />
+    <PackageVersion Include="Xamarin.AndroidX.Camera.View" Version="1.6.2" />
+    <PackageVersion Include="Xamarin.Google.MLKit.BarcodeScanning" Version="117.3.0.10" />
+    <!-- CameraX 1.6.2 传递的 Tracing.Tracing.Ktx 2.0.1 会被 Avalonia 新版 AndroidX 提升到 2.0.3 的
+         Tracing.Tracing 顶掉，这里显式对齐到同一版本。 -->
+    <PackageVersion Include="Xamarin.AndroidX.Tracing.Tracing" Version="2.0.3" />
+    <PackageVersion Include="Xamarin.AndroidX.Tracing.Tracing.Ktx" Version="2.0.3" />
   </ItemGroup>
 
 </Project>

@@ -8,6 +8,7 @@
   <Project Path="src/VScan.Spike.Injector/VScan.Spike.Injector.csproj" />
   <Project Path="src/VScan.Spike.Pipeline/VScan.Spike.Pipeline.csproj" />
   <Project Path="src/VScan.Desktop/VScan.Desktop.csproj" />
+  <Project Path="src/VScan.Phone.Android/VScan.Phone.Android.csproj" />
   <Project Path="tests/VScan.Core.Tests/VScan.Core.Tests.csproj" />
   <Project Path="tests/VScan.Protocol.Tests/VScan.Protocol.Tests.csproj" />
   <Project Path="tests/VScan.Transport.Tests/VScan.Transport.Tests.csproj" />
