@@ -18,6 +18,9 @@ public sealed record ScanClientOptions
 
     /// <summary>服务端证书指纹（SHA-256 十六进制）。设置后只信任该证书；null 表示不做校验（仅限本机调试）。</summary>
     public string? PinnedFingerprint { get; init; }
+
+    /// <summary>已配对设备令牌；配对成功后由客户端自动保存（当前为内存态）。</summary>
+    public string? DeviceToken { get; init; }
 }
 
 /// <summary>
@@ -34,16 +37,31 @@ public sealed class ScanClient : IAsyncDisposable
 
     private ClientWebSocket? _socket;
     private TaskCompletionSource<HelloOkBody>? _hello;
+    private TaskCompletionSource<PairOkBody>? _pair;
     private Task? _monitor;
+    private string? _deviceToken;
     private long _sequence;
 
-    public ScanClient(ScanClientOptions options) => _options = options;
+    public ScanClient(ScanClientOptions options)
+    {
+        _options = options;
+        _deviceToken = options.DeviceToken;
+    }
 
     public bool IsConnected => _socket?.State == WebSocketState.Open;
 
     public event Action<ScanAckBody>? AckReceived;
 
     public event Action<HelloOkBody>? HelloOkReceived;
+
+    /// <summary>配对成功（含配对码兑换得到的设备令牌）。</summary>
+    public event Action<PairOkBody>? Paired;
+
+    /// <summary>服务端要求配对但当前设备未配对。</summary>
+    public event Action? PairingRequired;
+
+    /// <summary>当前服务端是否要求配对。</summary>
+    public bool RequiresPairing { get; private set; }
 
     public int OfflineCount
     {
@@ -63,6 +81,53 @@ public sealed class ScanClient : IAsyncDisposable
         if (_options.AutoReconnect)
         {
             _monitor ??= Task.Run(() => MonitorAsync(_lifetime.Token), CancellationToken.None);
+        }
+    }
+
+    /// <summary>用 6 位配对码换取设备令牌。成功后本连接的后续 hello 都会带上该令牌。</summary>
+    public async Task<bool> PairAsync(string code, CancellationToken cancellationToken = default)
+    {
+        if (!IsConnected || string.IsNullOrWhiteSpace(code))
+        {
+            return false;
+        }
+
+        var completion = new TaskCompletionSource<PairOkBody>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pair = completion;
+
+        try
+        {
+            await SendEnvelopeAsync(
+                Envelope.Create(
+                    MessageTypes.PairRequest,
+                    new PairRequestBody
+                    {
+                        Token = code,
+                        DeviceId = _options.DeviceId,
+                        DeviceName = _options.DeviceName,
+                    },
+                    _options.DeviceId),
+                cancellationToken).ConfigureAwait(false);
+
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(_options.AckTimeout);
+
+            PairOkBody ok = await completion.Task.WaitAsync(timeout.Token).ConfigureAwait(false);
+            _deviceToken = ok.DeviceToken;
+            Paired?.Invoke(ok);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+        finally
+        {
+            _pair = null;
         }
     }
 
@@ -169,6 +234,7 @@ public sealed class ScanClient : IAsyncDisposable
                     DeviceId = _options.DeviceId,
                     DeviceName = _options.DeviceName,
                     AppVersion = _options.AppVersion,
+                    DeviceToken = _deviceToken,
                     Caps = ["batch", "control"],
                 },
                 _options.DeviceId),
@@ -290,10 +356,30 @@ public sealed class ScanClient : IAsyncDisposable
                 var body = ProtocolCodec.ReadBody<HelloOkBody>(envelope);
                 if (body is not null)
                 {
+                    RequiresPairing = body.Caps.Contains("pair-required", StringComparer.Ordinal);
                     _hello?.TrySetResult(body);
                     HelloOkReceived?.Invoke(body);
                 }
 
+                break;
+            }
+
+            case MessageTypes.PairOk:
+            {
+                var body = ProtocolCodec.ReadBody<PairOkBody>(envelope);
+                if (body is not null)
+                {
+                    _deviceToken = body.DeviceToken;
+                    _pair?.TrySetResult(body);
+                }
+
+                break;
+            }
+
+            case MessageTypes.PairReject:
+            {
+                var body = ProtocolCodec.ReadBody<PairRejectBody>(envelope);
+                _pair?.TrySetException(new InvalidOperationException(body?.Reason ?? "pair-rejected"));
                 break;
             }
 
@@ -318,8 +404,16 @@ public sealed class ScanClient : IAsyncDisposable
                 break;
 
             case MessageTypes.Error:
-                // 协议层错误（版本/格式/限流）：记录到调试输出，等待上层重连或提示。
+            {
+                var body = ProtocolCodec.ReadBody<ErrorBody>(envelope);
+                if (body?.Code == ErrorCodes.NotPaired)
+                {
+                    FailPending();
+                    PairingRequired?.Invoke();
+                }
+
                 break;
+            }
 
             default:
                 break;

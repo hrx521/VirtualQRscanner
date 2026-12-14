@@ -22,13 +22,19 @@ public sealed class DeviceSession
 
     public string DeviceName { get; private set; } = string.Empty;
 
+    /// <summary>是否已通过配对（未启用配对时恒为 true）。</summary>
+    public bool IsPaired { get; private set; }
+
     public bool IsOpen => _socket.State == WebSocketState.Open;
 
-    internal void Bind(string deviceId, string deviceName)
+    internal void Bind(string deviceId, string deviceName, bool paired)
     {
         DeviceId = deviceId;
         DeviceName = deviceName;
+        IsPaired = paired;
     }
+
+    internal void MarkPaired() => IsPaired = true;
 
     internal async Task SendAsync(Envelope envelope, CancellationToken cancellationToken)
     {

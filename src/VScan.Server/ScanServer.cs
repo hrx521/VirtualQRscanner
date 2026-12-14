@@ -23,6 +23,15 @@ public sealed record ScanServerOptions
 
     /// <summary>提供证书即启用 HTTPS/WSS；为 null 时走明文（仅本机调试）。</summary>
     public System.Security.Cryptography.X509Certificates.X509Certificate2? Certificate { get; init; }
+
+    /// <summary>是否要求设备先配对。关闭时任何客户端都能发码（仅开发用）。</summary>
+    public bool RequirePairing { get; init; }
+
+    /// <summary>UDP 发现端口；0 表示不启动发现响应器。</summary>
+    public int DiscoveryPort { get; init; }
+
+    /// <summary>注入自定义配对服务（便于测试）；为 null 时内部创建。</summary>
+    public PairingService? Pairing { get; init; }
 }
 
 /// <summary>
@@ -40,8 +49,16 @@ public sealed class ScanServer : IAsyncDisposable
     private readonly ConcurrentQueue<string> _ackOrder = new();
 
     private WebApplication? _application;
+    private DiscoveryResponder? _discovery;
 
-    public ScanServer(ScanServerOptions options) => _options = options;
+    public ScanServer(ScanServerOptions options)
+    {
+        _options = options;
+        Pairing = options.Pairing ?? new PairingService();
+    }
+
+    /// <summary>配对与设备白名单。</summary>
+    public PairingService Pairing { get; }
 
     /// <summary>扫码处理回调；未设置时一律回 queued。</summary>
     public Func<ScanBody, CancellationToken, Task<ScanAckBody>>? ScanHandler { get; set; }
@@ -97,6 +114,19 @@ public sealed class ScanServer : IAsyncDisposable
         await application.StartAsync(cancellationToken);
         _application = application;
         Port = ResolvePort(application);
+
+        if (_options.DiscoveryPort > 0)
+        {
+            _discovery = new DiscoveryResponder(_options.DiscoveryPort, new DiscoveryInfo
+            {
+                PcId = _options.PcId,
+                Name = _options.PcName,
+                Port = Port,
+                Fp = Fingerprint,
+                Pairing = _options.RequirePairing,
+            });
+            _discovery.Start();
+        }
     }
 
     public async Task StopAsync()
@@ -114,6 +144,9 @@ public sealed class ScanServer : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _discovery?.Dispose();
+        _discovery = null;
+
         await StopAsync();
         if (_application is not null)
         {
@@ -150,7 +183,8 @@ public sealed class ScanServer : IAsyncDisposable
                     return;
                 }
 
-                session.Bind(body.DeviceId, body.DeviceName);
+                bool trusted = !_options.RequirePairing || Pairing.IsTrusted(body.DeviceToken);
+                session.Bind(body.DeviceId, body.DeviceName, trusted);
                 _sessions[session.SessionId] = session;
 
                 await session.SendAsync(Envelope.Create(
@@ -161,7 +195,9 @@ public sealed class ScanServer : IAsyncDisposable
                         PcId = _options.PcId,
                         PcName = _options.PcName,
                         ServerTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                        Caps = ["control", "ack", "dedupe"],
+                        Caps = trusted
+                            ? ["control", "ack", "dedupe"]
+                            : ["pair-required", "control", "ack"],
                     },
                     _options.PcId,
                     to: body.DeviceId), cancellationToken);
@@ -170,8 +206,48 @@ public sealed class ScanServer : IAsyncDisposable
                 break;
             }
 
+            case MessageTypes.PairRequest:
+            {
+                var body = ProtocolCodec.ReadBody<PairRequestBody>(envelope);
+                if (body is null)
+                {
+                    await session.SendAsync(Error(ErrorCodes.Malformed, "pair_req 载荷非法"), cancellationToken);
+                    return;
+                }
+
+                if (Pairing.TryRedeem(body.Token, body.DeviceId, body.DeviceName, out var paired, out var reason))
+                {
+                    session.Bind(paired.DeviceId, paired.DeviceName, true);
+                    await session.SendAsync(Envelope.Create(
+                        MessageTypes.PairOk,
+                        new PairOkBody
+                        {
+                            DeviceToken = paired.DeviceToken,
+                            PcId = _options.PcId,
+                            PcName = _options.PcName,
+                        },
+                        _options.PcId,
+                        to: paired.DeviceId), cancellationToken);
+                }
+                else
+                {
+                    await session.SendAsync(Envelope.Create(
+                        MessageTypes.PairReject,
+                        new PairRejectBody { Reason = reason },
+                        _options.PcId,
+                        to: session.DeviceId), cancellationToken);
+                }
+
+                break;
+            }
+
             case MessageTypes.Scan:
             {
+                if (_options.RequirePairing && !session.IsPaired)
+                {
+                    await session.SendAsync(Error(ErrorCodes.NotPaired, "设备未配对"), cancellationToken);
+                    return;
+                }
                 var body = ProtocolCodec.ReadBody<ScanBody>(envelope);
                 if (body is null)
                 {
@@ -324,8 +400,8 @@ public sealed class ScanServer : IAsyncDisposable
         }
     }
 
-    private static Envelope Error(string code, string message)
-        => Envelope.Create(MessageTypes.Error, new ErrorBody { Code = code, Message = message }, "pc");
+    private Envelope Error(string code, string message)
+        => Envelope.Create(MessageTypes.Error, new ErrorBody { Code = code, Message = message }, _options.PcId);
 
     private int ResolvePort(WebApplication application)
     {
