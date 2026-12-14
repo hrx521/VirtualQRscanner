@@ -14,16 +14,64 @@ public sealed record PairedDevice(
     DateTimeOffset PairedAt);
 
 /// <summary>
-/// 配对与设备白名单。内存实现；持久化（JSON/DPAPI）留到 PC 端应用层。
+/// 设备白名单持久化的抽象。PC 端用 DPAPI 加密文件实现；测试用内存实现。
+/// 实现抛出异常不影响已配对设备在本进程内的信任。
+/// </summary>
+public interface IPairingStore
+{
+    IReadOnlyCollection<PairedDevice> Load();
+
+    void Save(IReadOnlyCollection<PairedDevice> devices);
+}
+
+/// <summary>
+/// 配对与设备白名单。长期设备令牌可通过 <see cref="IPairingStore"/> 持久化；
+/// 6 位配对码始终只保存在内存中（5 分钟、单次）。
 /// </summary>
 public sealed class PairingService
 {
     private readonly TimeProvider _clock;
+    private readonly IPairingStore? _store;
     private readonly Dictionary<string, DateTimeOffset> _tokens = new(StringComparer.Ordinal);
     private readonly Dictionary<string, PairedDevice> _devices = new(StringComparer.Ordinal);
     private readonly object _gate = new();
 
-    public PairingService(TimeProvider? clock = null) => _clock = clock ?? TimeProvider.System;
+    public PairingService(TimeProvider? clock = null, IPairingStore? store = null)
+    {
+        _clock = clock ?? TimeProvider.System;
+        _store = store;
+
+        if (store is null)
+        {
+            return;
+        }
+
+        try
+        {
+            IReadOnlyCollection<PairedDevice>? loaded = store.Load();
+            if (loaded is null)
+            {
+                return;
+            }
+
+            foreach (PairedDevice device in loaded)
+            {
+                if (device is null || string.IsNullOrWhiteSpace(device.DeviceToken))
+                {
+                    continue;
+                }
+
+                _devices[device.DeviceToken] = device;
+            }
+        }
+        catch (Exception exception)
+        {
+            PersistenceFailed?.Invoke(exception);
+        }
+    }
+
+    /// <summary>加载/保存设备白名单失败时触发；设备仍可在本进程内使用。</summary>
+    public event Action<Exception>? PersistenceFailed;
 
     public TimeSpan TokenLifetime { get; init; } = TimeSpan.FromMinutes(5);
 
@@ -65,6 +113,9 @@ public sealed class PairingService
             return false;
         }
 
+        PairedDevice? created = null;
+        Exception? persistenceError = null;
+
         lock (_gate)
         {
             PruneExpired();
@@ -80,10 +131,18 @@ public sealed class PairingService
                 .Replace('/', '_')
                 .TrimEnd('=');
 
-            device = new PairedDevice(deviceId, deviceName, token, _clock.GetUtcNow());
-            _devices[token] = device;
-            return true;
+            created = new PairedDevice(deviceId, deviceName, token, _clock.GetUtcNow());
+            _devices[token] = created;
+            persistenceError = TrySaveLocked();
         }
+
+        device = created;
+        if (persistenceError is not null)
+        {
+            PersistenceFailed?.Invoke(persistenceError);
+        }
+
+        return true;
     }
 
     public bool IsTrusted(string? deviceToken)
@@ -101,9 +160,42 @@ public sealed class PairingService
 
     public bool Revoke(string deviceToken)
     {
+        bool removed;
+        Exception? persistenceError = null;
+
         lock (_gate)
         {
-            return _devices.Remove(deviceToken);
+            removed = _devices.Remove(deviceToken);
+            if (removed)
+            {
+                persistenceError = TrySaveLocked();
+            }
+        }
+
+        if (persistenceError is not null)
+        {
+            PersistenceFailed?.Invoke(persistenceError);
+        }
+
+        return removed;
+    }
+
+    /// <summary>调用方必须持有 _gate，确保快照写入顺序与内存状态一致。</summary>
+    private Exception? TrySaveLocked()
+    {
+        if (_store is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            _store.Save(_devices.Values.ToArray());
+            return null;
+        }
+        catch (Exception exception)
+        {
+            return exception;
         }
     }
 

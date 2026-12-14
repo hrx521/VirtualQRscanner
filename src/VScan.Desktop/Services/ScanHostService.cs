@@ -17,7 +17,7 @@ public sealed class ScanHostService : IAsyncDisposable
     private readonly ScanServer _server;
     private readonly KeyboardInjector _injector = new();
 
-    public ScanHostService(string pcId, string pcName)
+    public ScanHostService(string pcId, string pcName, IPairingStore? pairingStore = null)
     {
         _server = new ScanServer(new ScanServerOptions
         {
@@ -27,6 +27,7 @@ public sealed class ScanHostService : IAsyncDisposable
             PcName = pcName,
             RequirePairing = true,
             DiscoveryPort = 47101,
+            Pairing = new PairingService(store: pairingStore),
         });
 
         _server.ScanHandler = HandleScanAsync;

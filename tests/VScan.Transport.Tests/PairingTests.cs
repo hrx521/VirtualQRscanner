@@ -17,6 +17,28 @@ public class PairingTests
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
+    private sealed class MemoryPairingStore : IPairingStore
+    {
+        public List<PairedDevice> Devices { get; private set; } = [];
+
+        public bool FailSave { get; init; }
+
+        public int SaveCount { get; private set; }
+
+        public IReadOnlyCollection<PairedDevice> Load() => Devices.ToArray();
+
+        public void Save(IReadOnlyCollection<PairedDevice> devices)
+        {
+            SaveCount++;
+            if (FailSave)
+            {
+                throw new IOException("disk-full");
+            }
+
+            Devices = [.. devices];
+        }
+    }
+
     private const string Frame = "0106921041411591112304191728041810B23100613\u001D2100226";
 
     private static ScanBody MakeBody(string scanId)
@@ -87,6 +109,54 @@ public class PairingTests
         Assert.False(service.IsTrusted(device.DeviceToken));
     }
 
+    [Fact]
+    public void PairingService_PersistsTrustedDeviceAcrossInstances()
+    {
+        var store = new MemoryPairingStore();
+        var first = new PairingService(store: store);
+        var token = first.CreateToken();
+
+        Assert.True(first.TryRedeem(token.Code, "dev-persist", "Phone", out var device, out _));
+        Assert.Equal(1, store.SaveCount);
+
+        var restarted = new PairingService(store: store);
+
+        Assert.True(restarted.IsTrusted(device.DeviceToken));
+        PairedDevice stored = Assert.Single(restarted.Devices);
+        Assert.Equal("dev-persist", stored.DeviceId);
+        Assert.Equal("Phone", stored.DeviceName);
+    }
+
+    [Fact]
+    public void PairingService_PersistsRevocation()
+    {
+        var store = new MemoryPairingStore();
+        var first = new PairingService(store: store);
+        var token = first.CreateToken();
+        Assert.True(first.TryRedeem(token.Code, "dev-revoke", "Phone", out var device, out _));
+
+        Assert.True(first.Revoke(device.DeviceToken));
+
+        var restarted = new PairingService(store: store);
+        Assert.False(restarted.IsTrusted(device.DeviceToken));
+        Assert.Empty(restarted.Devices);
+    }
+
+    [Fact]
+    public void PairingService_StoreFailure_DoesNotBlockPairing()
+    {
+        var store = new MemoryPairingStore { FailSave = true };
+        var service = new PairingService(store: store);
+        Exception? failure = null;
+        service.PersistenceFailed += exception => failure = exception;
+
+        var token = service.CreateToken();
+
+        Assert.True(service.TryRedeem(token.Code, "dev-store-fail", "Phone", out var device, out _));
+        Assert.True(service.IsTrusted(device.DeviceToken));
+        Assert.IsType<IOException>(failure);
+    }
+
     [Fact(Timeout = 30_000)]
     public async Task Server_RequiresPairing_ThenAllowsScan()
     {
@@ -140,6 +210,70 @@ public class PairingTests
         Assert.NotNull(ack);
         Assert.Equal(AckResults.Injected, ack!.Result);
         Assert.Equal(1, handled);
+    }
+
+    [Fact(Timeout = 30_000)]
+    public async Task PairedToken_IsAcceptedAfterServerRestart_WithPersistentStore()
+    {
+        var store = new MemoryPairingStore();
+        string deviceToken;
+
+        await using (var firstServer = new ScanServer(new ScanServerOptions
+        {
+            Host = "127.0.0.1",
+            Port = 0,
+            PcId = "pc-persist-1",
+            PcName = "Persist PC 1",
+            RequirePairing = true,
+            Pairing = new PairingService(store: store),
+        }))
+        {
+            await firstServer.StartAsync();
+            var token = firstServer.Pairing.CreateToken();
+
+            await using var first = new ScanClient(new ScanClientOptions
+            {
+                ServerUri = new Uri($"ws://127.0.0.1:{firstServer.Port}/ws"),
+                DeviceId = "ph-restart",
+                DeviceName = "Phone",
+                AutoReconnect = false,
+            });
+            await first.ConnectAsync();
+            Assert.True(await first.PairAsync(token.Code));
+            deviceToken = firstServer.Pairing.Devices.Single().DeviceToken;
+        }
+
+        // 模拟 PC 应用重启：新的 ScanServer 只共享持久化 store，不共享内存对象。
+        await using var restarted = new ScanServer(new ScanServerOptions
+        {
+            Host = "127.0.0.1",
+            Port = 0,
+            PcId = "pc-persist-2",
+            PcName = "Persist PC 2",
+            RequirePairing = true,
+            Pairing = new PairingService(store: store),
+        });
+        restarted.ScanHandler = (scan, _) => Task.FromResult(new ScanAckBody
+        {
+            ScanId = scan.ScanId,
+            Result = AckResults.Injected,
+        });
+        await restarted.StartAsync();
+
+        await using var second = new ScanClient(new ScanClientOptions
+        {
+            ServerUri = new Uri($"ws://127.0.0.1:{restarted.Port}/ws"),
+            DeviceId = "ph-restart",
+            DeviceName = "Phone",
+            AutoReconnect = false,
+            DeviceToken = deviceToken,
+        });
+        await second.ConnectAsync();
+        Assert.False(second.RequiresPairing);
+
+        var ack = await second.SendScanAsync(MakeBody("scan-after-restart"));
+        Assert.NotNull(ack);
+        Assert.Equal(AckResults.Injected, ack!.Result);
     }
 
     [Fact(Timeout = 30_000)]

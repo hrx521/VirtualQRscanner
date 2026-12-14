@@ -22,7 +22,8 @@ public partial class App : Application
         {
             _host = new ScanHostService(
                 pcId: "pc-" + Guid.NewGuid().ToString("N")[..6],
-                pcName: Environment.MachineName);
+                pcName: Environment.MachineName,
+                pairingStore: new DpapiPairingStore());
 
             var window = new MainWindow(_host);
             desktop.MainWindow = window;
