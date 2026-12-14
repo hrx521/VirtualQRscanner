@@ -1,5 +1,5 @@
-using System.Text;
 using Android.Gms.Tasks;
+using Android.Graphics;
 using Android.Runtime;
 using AndroidX.Camera.Core;
 using Java.Util.Concurrent;
@@ -14,32 +14,34 @@ namespace VScan.Phone.Services;
 /// <summary>
 /// CameraX 分析器：把 YUV 帧交给 ML Kit 的 bundled 条码扫描器，再把识别结果转成领域候选。
 /// 必须保持“最多一个 in-flight”：ML Kit 是异步 Task，完成回调里才关闭 ImageProxy。
+///
+/// 为了覆盖反色码（深色包装上的白码）和小码，正常一次处理失败后，后续帧会轮换：
+/// 整帧反色 → 中心 ROI 2× → 中心 ROI 2× 反色。正常对比度仍占一半帧，避免拖慢常规扫码。
 /// </summary>
 internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyzer
 {
+    private static readonly FramePass[] PassSchedule =
+    [
+        FramePass.NormalFull,
+        FramePass.InvertedFull,
+        FramePass.NormalFull,
+        FramePass.CenterRoi,
+        FramePass.NormalFull,
+        FramePass.CenterRoiInverted,
+    ];
+
     private readonly IBarcodeScanner _scanner;
     private readonly IExecutor _executor;
     private readonly Action<IReadOnlyList<DecodedBarcode>> _onCandidates;
     private int _busy;
+    private int _passIndex;
     private volatile bool _stopped;
 
     public CaptureAnalyzer(IExecutor executor, Action<IReadOnlyList<DecodedBarcode>> onCandidates)
     {
         _executor = executor;
         _onCandidates = onCandidates;
-
-        BarcodeScannerOptions options = new BarcodeScannerOptions.Builder()
-            .SetBarcodeFormats(
-                Barcode.FormatDataMatrix,
-                Barcode.FormatQrCode,
-                Barcode.FormatCode128,
-                Barcode.FormatCode39,
-                Barcode.FormatEan13,
-                Barcode.FormatEan8,
-                Barcode.FormatItf)
-            .Build();
-
-        _scanner = BarcodeScanning.GetClient(options);
+        _scanner = BarcodeScanning.GetClient(MlKitBarcodeMapper.CreateOptions());
     }
 
     public void Analyze(IImageProxy? image)
@@ -55,39 +57,72 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
             return;
         }
 
-        Android.Media.Image? mediaImage = image.Image;
-        int rotation = image.ImageInfo?.RotationDegrees ?? 0;
-        if (mediaImage is null)
-        {
-            Interlocked.Exchange(ref _busy, 0);
-            image.Close();
-            return;
-        }
-
-        InputImage input;
-        try
-        {
-            input = InputImage.FromMediaImage(mediaImage, rotation);
-        }
-        catch (Exception exception)
-        {
-            Android.Util.Log.Warn("VScan", "创建 InputImage 失败: " + exception.Message);
-            Interlocked.Exchange(ref _busy, 0);
-            image.Close();
-            return;
-        }
-
-        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        FramePass pass = PassSchedule[_passIndex];
+#if DEBUG
+        Android.Util.Log.Debug("VScanPass", pass.ToString());
+#endif
+        InputImage? input = null;
+        Bitmap? ownedBitmap = null;
 
         try
         {
+            int rotation = image.ImageInfo?.RotationDegrees ?? 0;
+
+            if (pass == FramePass.NormalFull)
+            {
+                Android.Media.Image? mediaImage = image.Image;
+                if (mediaImage is null)
+                {
+                    AdvancePass();
+                    Interlocked.Exchange(ref _busy, 0);
+                    image.Close();
+                    return;
+                }
+
+                input = InputImage.FromMediaImage(mediaImage, rotation);
+            }
+            else
+            {
+                Bitmap? source = image.ToBitmap();
+                if (source is null)
+                {
+                    AdvancePass();
+                    Interlocked.Exchange(ref _busy, 0);
+                    image.Close();
+                    return;
+                }
+
+                try
+                {
+                    ownedBitmap = FramePreprocessor.CreateProcessedBitmap(source, pass);
+                }
+                finally
+                {
+                    source.Recycle();
+                }
+
+                if (ownedBitmap is null)
+                {
+                    AdvancePass();
+                    Interlocked.Exchange(ref _busy, 0);
+                    image.Close();
+                    return;
+                }
+
+                input = InputImage.FromBitmap(ownedBitmap, rotation);
+            }
+
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+
             _scanner.Process(input)
-                .AddOnCompleteListener(_executor, new CompleteListener(task => OnComplete(task, input, image, started)));
+                .AddOnCompleteListener(_executor, new CompleteListener(task => OnComplete(task, input, image, ownedBitmap, started)));
         }
         catch (Exception exception)
         {
-            Android.Util.Log.Warn("VScan", "ML Kit Process 失败: " + exception.Message);
-            input.Dispose();
+            Android.Util.Log.Warn("VScan", $"创建 ML Kit 输入失败 ({pass}): {exception.Message}");
+            input?.Dispose();
+            ownedBitmap?.Recycle();
+            AdvancePass();
             Interlocked.Exchange(ref _busy, 0);
             image.Close();
         }
@@ -102,7 +137,12 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
         Dispose();
     }
 
-    private void OnComplete(GmsTask task, InputImage input, IImageProxy image, long started)
+    private void OnComplete(
+        GmsTask task,
+        InputImage input,
+        IImageProxy image,
+        Bitmap? ownedBitmap,
+        long started)
     {
         try
         {
@@ -128,31 +168,8 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
             }
 
             int decodeMs = (int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            var candidates = new List<DecodedBarcode>(barcodes.Count);
-
-            foreach (Barcode barcode in barcodes)
-            {
-                string? text = barcode.RawValue;
-                if (string.IsNullOrEmpty(text))
-                {
-                    byte[]? raw = barcode.GetRawBytes();
-                    if (raw is null || raw.Length == 0)
-                    {
-                        continue;
-                    }
-
-                    text = Encoding.Latin1.GetString(raw);
-                }
-
-                candidates.Add(new DecodedBarcode
-                {
-                    Text = text,
-                    Symbology = MapSymbology(barcode.Format),
-                    Engine = "mlkit-bundled",
-                    DecodeMs = decodeMs,
-                    CapturedAt = DateTimeOffset.Now,
-                });
-            }
+            List<DecodedBarcode> candidates =
+                MlKitBarcodeMapper.ToCandidates(barcodes, decodeMs, DateTimeOffset.Now);
 
             if (candidates.Count > 0)
             {
@@ -167,27 +184,14 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
         {
             input.Dispose();
             image.Close();
+            ownedBitmap?.Recycle();
             Interlocked.Exchange(ref _busy, 0);
+            AdvancePass();
         }
     }
 
-    private static string MapSymbology(int format) => format switch
-    {
-        Barcode.FormatDataMatrix => "DataMatrix",
-        Barcode.FormatQrCode => "QRCode",
-        Barcode.FormatCode128 => "Code128",
-        Barcode.FormatCode39 => "Code39",
-        Barcode.FormatCode93 => "Code93",
-        Barcode.FormatEan13 => "EAN13",
-        Barcode.FormatEan8 => "EAN8",
-        Barcode.FormatItf => "ITF",
-        Barcode.FormatPdf417 => "PDF417",
-        Barcode.FormatAztec => "Aztec",
-        Barcode.FormatUpcA => "UPCA",
-        Barcode.FormatUpcE => "UPCE",
-        Barcode.FormatCodabar => "Codabar",
-        _ => "Unknown",
-    };
+    private void AdvancePass()
+        => _passIndex = (_passIndex + 1) % PassSchedule.Length;
 
     private sealed class CompleteListener : Java.Lang.Object, IOnCompleteListener
     {

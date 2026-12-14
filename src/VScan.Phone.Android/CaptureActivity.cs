@@ -22,6 +22,19 @@ using VScan.Protocol;
 
 namespace VScan.Phone;
 
+#if DEBUG
+internal static class CaptureActivityConfig
+{
+    /// <summary>调试构建允许 adb 直接启动扫码页，便于真机验证相机与兜底路径。</summary>
+    public const bool Exported = true;
+}
+#else
+internal static class CaptureActivityConfig
+{
+    public const bool Exported = false;
+}
+#endif
+
 /// <summary>
 /// 原生扫码页（CameraX Preview + ImageAnalysis + ML Kit bundled）。
 /// 采用设计文档中的回退方案：相机页用原生 View，Avalonia 只负责主界面与结果展示，
@@ -30,7 +43,7 @@ namespace VScan.Phone;
 [Activity(
     Label = "扫描",
     Theme = "@style/MyTheme.NoActionBar",
-    Exported = false,
+    Exported = CaptureActivityConfig.Exported,
     ScreenOrientation = ScreenOrientation.Portrait,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode | ConfigChanges.Density)]
 public sealed class CaptureActivity : AppCompatActivity
@@ -250,6 +263,11 @@ public sealed class CaptureActivity : AppCompatActivity
         }
 
         string json = JsonSerializer.Serialize(body, ProtocolCodec.Options);
+#if DEBUG
+        Android.Util.Log.Info(
+            "VScanScan",
+            $"sym={body.Symbology} fidelity={body.Gs1?.Fidelity} canonical={body.Gs1?.Canonical} raw={body.RawHex}");
+#endif
 
         RunOnUiThread(new Java.Lang.Runnable(() =>
         {
