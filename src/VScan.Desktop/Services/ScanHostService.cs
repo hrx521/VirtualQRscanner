@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Security.Cryptography.X509Certificates;
 using Avalonia.Threading;
 using VScan.Core.Models;
 using VScan.Desktop.Models;
@@ -22,7 +23,8 @@ public sealed class ScanHostService : IAsyncDisposable
         string pcId,
         string pcName,
         IPairingStore? pairingStore = null,
-        IHistoryStore? historyStore = null)
+        IHistoryStore? historyStore = null,
+        X509Certificate2? tlsCertificate = null)
     {
         _historyStore = historyStore;
 
@@ -35,6 +37,7 @@ public sealed class ScanHostService : IAsyncDisposable
             RequirePairing = true,
             DiscoveryPort = 47101,
             Pairing = new PairingService(store: pairingStore),
+            Certificate = tlsCertificate,
         });
 
         _server.ScanHandler = HandleScanAsync;

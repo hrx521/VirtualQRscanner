@@ -13,7 +13,7 @@ namespace VScan.Desktop.Services;
 public static class QrCodeRenderer
 {
     /// <summary>渲染尺寸（像素）。最终在窗口里按比例缩小显示。</summary>
-    public const int DefaultSize = 360;
+    public const int DefaultSize = 440;
 
     public static WriteableBitmap Render(string payload, int size = DefaultSize)
     {

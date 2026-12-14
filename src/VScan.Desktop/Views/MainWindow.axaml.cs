@@ -57,7 +57,8 @@ public partial class MainWindow : Window
 
     public void OnHostStarted(ScanHostService host)
     {
-        StatusText.Text = $"服务运行中 · WS 端口 {host.Server.Port} · UDP 发现 {host.Server.Port + 1}";
+        string scheme = host.Server.Scheme == "wss" ? "WSS" : "WS";
+        StatusText.Text = $"服务运行中 · {scheme} 端口 {host.Server.Port} · UDP 发现 {host.Server.Port + 1}";
         RefreshToken();
         RefreshStatus();
     }
@@ -65,6 +66,12 @@ public partial class MainWindow : Window
     public void OnHostFailed(Exception exception)
     {
         StatusText.Text = "启动失败：" + exception.Message;
+    }
+
+    public void OnTlsUnavailable(string message)
+    {
+        TlsWarningText.Text = message;
+        TlsWarningText.IsVisible = true;
     }
 
     private void OnNewPairClick(object? sender, RoutedEventArgs e)
@@ -106,10 +113,11 @@ public partial class MainWindow : Window
 
         try
         {
-            var payload = new PairingQrPayload(host, port, _token.Code, Environment.MachineName);
+            string? fingerprint = _host.Server.Fingerprint;
+            var payload = new PairingQrPayload(host, port, _token.Code, Environment.MachineName, fingerprint);
             PairingQrImage.Source = QrCodeRenderer.Render(payload.ToUri());
             PairingQrImage.IsVisible = true;
-            PairingQrHint.Text = "手机扫此码配对";
+            PairingQrHint.Text = fingerprint is null ? "手机扫此码配对（未加密）" : "手机扫此码配对（TLS）";
             PairingHintText.Text = $"{expiry} · {host}:{port}";
         }
         catch (Exception exception)
@@ -137,7 +145,8 @@ public partial class MainWindow : Window
 
         if (_host.Server.Port > 0)
         {
-            StatusText.Text = $"服务运行中 · WS 端口 {_host.Server.Port} · 已连接 {sessions.Count} 台设备";
+            string scheme = _host.Server.Scheme == "wss" ? "WSS" : "WS";
+            StatusText.Text = $"服务运行中 · {scheme} 端口 {_host.Server.Port} · 已连接 {sessions.Count} 台设备";
         }
     }
 }

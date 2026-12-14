@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -12,6 +13,7 @@ namespace VScan.Desktop;
 public partial class App : Application
 {
     private ScanHostService? _host;
+    private X509Certificate2? _tlsCertificate;
     private TrayIcon? _tray;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -20,13 +22,33 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            X509Certificate2? tlsCertificate = null;
+            string? tlsWarning = null;
+            try
+            {
+                tlsCertificate = new DesktopTlsCertificateStore().LoadOrCreate();
+            }
+            catch (Exception exception)
+            {
+                // SChannel 需要可用的用户密钥容器；失败时继续明文模式，但必须在 UI 明确警告。
+                tlsWarning = "TLS 未启用：" + exception.Message;
+            }
+
+            _tlsCertificate = tlsCertificate;
+
             _host = new ScanHostService(
                 pcId: "pc-" + Guid.NewGuid().ToString("N")[..6],
                 pcName: Environment.MachineName,
                 pairingStore: new DpapiPairingStore(),
-                historyStore: new JsonHistoryStore());
+                historyStore: new JsonHistoryStore(),
+                tlsCertificate: tlsCertificate);
 
             var window = new MainWindow(_host);
+            if (tlsWarning is not null)
+            {
+                window.OnTlsUnavailable(tlsWarning);
+            }
+
             desktop.MainWindow = window;
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
@@ -44,6 +66,8 @@ public partial class App : Application
             {
                 _tray?.Dispose();
                 _host?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                _tlsCertificate?.Dispose();
+                _tlsCertificate = null;
             };
 
             _ = StartHostAsync(window);

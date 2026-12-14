@@ -18,6 +18,8 @@
             <TextBox x:Name="HostBox" PlaceholderText="PC 的局域网地址，如 192.168.1.20" />
             <Button Grid.Column="1" x:Name="DiscoverButton" Content="搜索 PC" Click="OnDiscoverClicked" />
           </Grid>
+          <TextBox x:Name="FingerprintBox"
+                   PlaceholderText="TLS 证书指纹（扫码/搜索自动填入；留空则明文）" />
           <Grid ColumnDefinitions="*,120" ColumnSpacing="8">
             <TextBox x:Name="PortBox" PlaceholderText="端口" />
             <TextBox Grid.Column="1" x:Name="PairCodeBox" PlaceholderText="6 位配对码" MaxLength="6" />

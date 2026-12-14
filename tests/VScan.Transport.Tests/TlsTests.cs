@@ -49,7 +49,7 @@ public class TlsTests
 
     private static async Task<ScanServer> StartTlsServerAsync()
     {
-        var certificate = SelfSignedCertificate.Create();
+        var certificate = SelfSignedCertificate.CreatePersisted();
         var server = new ScanServer(new ScanServerOptions
         {
             Host = "127.0.0.1",
@@ -69,7 +69,7 @@ public class TlsTests
         return server;
     }
 
-    [Fact(Skip = "本机 SChannel 无法使用临时/持久密钥完成 TLS 握手（访问被拒绝），需在正常 Windows 用户配置下验证")]
+    [Fact(Skip = "当前自动化环境禁止向用户密钥容器导入 TLS 私钥（拒绝访问）；测试已改用 persisted UserKeySet 证书，需在正常 Windows 用户会话复验")]
     public async Task Tls_WithCorrectPin_ConnectsAndScans()
     {
         await using var server = await StartTlsServerAsync();
@@ -93,7 +93,7 @@ public class TlsTests
         Assert.Equal(AckResults.Injected, ack!.Result);
     }
 
-    [Fact(Skip = "同上：本机无法完成 TLS 握手，指纹拒绝逻辑随握手测试一并延后验证")]
+    [Fact(Skip = "同上：当前环境无法导入持久化私钥；指纹拒绝逻辑随握手测试延后验证")]
     public async Task Tls_WithWrongPin_IsRejected()
     {
         await using var server = await StartTlsServerAsync();

@@ -21,6 +21,7 @@ public sealed class PhoneSession
     private ScanClient? _client;
     private string _host;
     private int _port;
+    private string _fingerprint;
     private string _token;
     private string _status = "未连接";
     private bool _authorized;
@@ -35,6 +36,7 @@ public sealed class PhoneSession
 
         _host = _prefs.GetString("host", string.Empty) ?? string.Empty;
         _port = _prefs.GetInt("port", 47100);
+        _fingerprint = _prefs.GetString("tlsFingerprint", string.Empty) ?? string.Empty;
         _token = _prefs.GetString("token", string.Empty) ?? string.Empty;
 
         string? deviceId = _prefs.GetString("deviceId", null);
@@ -90,6 +92,18 @@ public sealed class PhoneSession
         }
     }
 
+    /// <summary>TLS 证书 SHA-256 指纹；空字符串表示明文 ws。</summary>
+    public string Fingerprint
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _fingerprint;
+            }
+        }
+    }
+
     /// <summary>连续扫码偏好，跨启动保存。</summary>
     public bool ContinuousScan
     {
@@ -136,7 +150,9 @@ public sealed class PhoneSession
         }
     }
 
-    public async Task ConnectAsync(string host, int port)
+    public Task ConnectAsync(string host, int port) => ConnectAsync(host, port, _fingerprint);
+
+    public async Task ConnectAsync(string host, int port, string? fingerprint)
     {
         host = host.Trim();
         if (string.IsNullOrEmpty(host))
@@ -148,6 +164,14 @@ public sealed class PhoneSession
         if (port is < 1 or > 65535)
         {
             SetStatus("端口必须在 1–65535 之间");
+            return;
+        }
+
+        string normalizedFingerprint = fingerprint?.Trim().ToUpperInvariant() ?? string.Empty;
+        if (normalizedFingerprint.Length > 0
+            && (normalizedFingerprint.Length != 64 || !normalizedFingerprint.All(char.IsAsciiHexDigit)))
+        {
+            SetStatus("TLS 指纹应为 64 位十六进制");
             return;
         }
 
@@ -164,16 +188,23 @@ public sealed class PhoneSession
             {
                 _host = host;
                 _port = port;
+                _fingerprint = normalizedFingerprint;
             }
 
-            _prefs.Edit()?.PutString("host", host)?.PutInt("port", port)?.Apply();
+            _prefs.Edit()
+                ?.PutString("host", host)
+                ?.PutInt("port", port)
+                ?.PutString("tlsFingerprint", normalizedFingerprint)
+                ?.Apply();
 
+            string scheme = normalizedFingerprint.Length > 0 ? "wss" : "ws";
             var options = new ScanClientOptions
             {
-                ServerUri = new Uri($"ws://{host}:{port}/ws"),
+                ServerUri = new Uri($"{scheme}://{host}:{port}/ws"),
                 DeviceId = DeviceId,
                 DeviceName = DeviceName,
                 DeviceToken = string.IsNullOrEmpty(_token) ? null : _token,
+                PinnedFingerprint = normalizedFingerprint.Length > 0 ? normalizedFingerprint : null,
             };
 
             var client = new ScanClient(options);

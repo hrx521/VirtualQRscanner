@@ -30,6 +30,7 @@ public partial class MainView : UserControl
 
         HostBox.Text = _session.Host;
         PortBox.Text = _session.Port.ToString(CultureInfo.InvariantCulture);
+        FingerprintBox.Text = _session.Fingerprint;
         ContinuousCheck.IsChecked = _session.ContinuousScan;
         DeviceText.Text = $"本机：{_session.DeviceName} · {ShortId(_session.DeviceId)}";
 
@@ -56,7 +57,7 @@ public partial class MainView : UserControl
             return;
         }
 
-        await _session.ConnectAsync(host, port);
+        await _session.ConnectAsync(host, port, FingerprintBox.Text);
         RefreshState();
     }
 
@@ -121,6 +122,7 @@ public partial class MainView : UserControl
             DiscoveredPc first = found[0];
             HostBox.Text = first.Address.ToString();
             PortBox.Text = (first.Info.Port > 0 ? first.Info.Port : 47100).ToString(CultureInfo.InvariantCulture);
+            FingerprintBox.Text = first.Info.Fp ?? string.Empty;
             string names = string.Join(
                 "、",
                 found.Take(3).Select(item => $"{item.Info.Name} ({item.Address})"));
@@ -158,14 +160,17 @@ public partial class MainView : UserControl
         HostBox.Text = payload.Host;
         PortBox.Text = payload.Port.ToString(CultureInfo.InvariantCulture);
         PairCodeBox.Text = payload.Code;
+        FingerprintBox.Text = payload.Fingerprint ?? string.Empty;
 
+        string payloadFingerprint = payload.Fingerprint?.Trim().ToUpperInvariant() ?? string.Empty;
         bool sameTarget = _session.IsConnected
             && string.Equals(_session.Host, payload.Host, StringComparison.OrdinalIgnoreCase)
-            && _session.Port == payload.Port;
+            && _session.Port == payload.Port
+            && string.Equals(_session.Fingerprint, payloadFingerprint, StringComparison.OrdinalIgnoreCase);
 
         if (!sameTarget)
         {
-            await _session.ConnectAsync(payload.Host, payload.Port);
+            await _session.ConnectAsync(payload.Host, payload.Port, payload.Fingerprint);
         }
 
         if (!_session.IsConnected)

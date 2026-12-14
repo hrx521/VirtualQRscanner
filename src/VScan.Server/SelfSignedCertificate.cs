@@ -33,6 +33,18 @@ public static class SelfSignedCertificate
         return certificate;
     }
 
+    /// <summary>
+    /// 生成把私钥经当前用户密钥容器承载的证书，供 Windows SChannel/Kestrel 使用。
+    /// <c>Create()</c> 返回的 ephemeral 私钥在 SChannel 下无法完成握手。
+    /// 受限环境若禁止访问用户密钥容器，这里会抛出 CryptographicException。
+    /// </summary>
+    public static X509Certificate2 CreatePersisted(string commonName = "VScan")
+    {
+        using X509Certificate2 ephemeral = Create(commonName);
+        byte[] pfx = ephemeral.Export(X509ContentType.Pkcs12, "vscan");
+        return X509CertificateLoader.LoadPkcs12(pfx, "vscan", X509KeyStorageFlags.UserKeySet);
+    }
+
     /// <summary>证书 DER 的 SHA-256，十六进制大写。手机端配对时保存该值。</summary>
     public static string Fingerprint(X509Certificate2 certificate)
         => Convert.ToHexString(SHA256.HashData(certificate.RawData));
