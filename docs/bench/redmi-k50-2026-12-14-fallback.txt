@@ -1,0 +1,42 @@
+device: Xiaomi 22041211AC (Android 14, API 34)
+generatedAt: 2026-12-14T20:11:57.2436983+08:00
+engine: mlkit-bundled
+file	ms	fidelity	injectable	gsCount	symbology	canonicalOrText	error/warnings
+001_不清晰.png	44	-	False	0	-		
+  fallback InvertedFull ms=11 fidelity=Exact gs=2 canonical=(01)00730822627665(17)290630(10)C4044299(11)230707(20)02 error=
+  fallback CenterRoi ms=18 fidelity=- gs=0 canonical= error=
+  fallback CenterRoiInverted ms=17 fidelity=- gs=0 canonical= error=
+002_GS1码.png	8	Exact	True	1	DataMatrix	(01)06921054651540(11)221124(17)271123(10)B22112401	
+003_UDI码图片_博士伦包装上的UDI码.png	10	Exact	True	2	DataMatrix	(01)06921041489781(11)221105(17)241104(10)42301002(21)008960	
+004_UDI码图片_多个包装盒.jpg	57	Exact	True	1	DataMatrix	(01)06971227401311(17)271130(11)221207(10)221105	
+005_UDI码图片_盒装侧面印刷的UDI二维码.png	6	Exact	True	2	DataMatrix	(01)06941948381506(11)221007(17)271006(10)A221007023(21)02479	
+006_UDI码图片_红框中的就是要扫码的UDI码.png	23	Partial	False	0	DataMatrix	(20)22	unknown-ai: 未知或非法的 AI | unknown-ai: 未知或非法的 AI | unknown-ai: 未知或非法的 AI
+  fallback InvertedFull ms=21 fidelity=Exact gs=1 canonical=(01)06937093036040(11)231218(17)281217(10)9106922 error=
+  fallback CenterRoi ms=20 fidelity=Failed gs=0 canonical=http://www.128315.org?code=2581-065032591186911 error=
+  fallback CenterRoiInverted ms=14 fidelity=Exact gs=1 canonical=(01)06937093036040(11)231218(17)281217(10)9106922 error=
+007_UDI码图片_一个有67位字符的UDI码.png	22	Failed	False	0	Code128	MB60F29F0641	unknown-ai: 未知或非法的 AI
+  fallback InvertedFull ms=39 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=39 fidelity=Failed gs=0 canonical=MB60F29F0641 error=
+  fallback CenterRoiInverted ms=54 fidelity=- gs=0 canonical= error=
+008_微信图片_20260720162736_35_1870.jpg	19	-	False	0	-		
+  fallback InvertedFull ms=19 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=24 fidelity=Exact gs=2 canonical=(01)06921041489774(11)250816(17)270815(10)42510154(21)202687 error=
+  fallback CenterRoiInverted ms=20 fidelity=- gs=0 canonical= error=
+009_柯达-唐明扫不出来的01.jpg	26	-	False	0	-		
+  fallback InvertedFull ms=27 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=52 fidelity=- gs=0 canonical= error=
+  fallback CenterRoiInverted ms=57 fidelity=- gs=0 canonical= error=
+010_柯达-唐明扫不出来的03.jpg	26	-	False	0	-		
+  fallback InvertedFull ms=25 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=28 fidelity=- gs=0 canonical= error=
+  fallback CenterRoiInverted ms=25 fidelity=- gs=0 canonical= error=
+011_微信图片_20260720162737_36_1870.jpg	21	Exact	True	2	DataMatrix	(01)06921041489774(11)250816(17)270815(10)42510154(21)202689	
+012_微信图片_20260720162738_37_1870.jpg	13	-	False	0	-		
+  fallback InvertedFull ms=14 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=29 fidelity=- gs=0 canonical= error=
+  fallback CenterRoiInverted ms=43 fidelity=- gs=0 canonical= error=
+013_微信图片_20260720162739_38_1870.jpg	22	-	False	0	-		
+  fallback InvertedFull ms=25 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=21 fidelity=- gs=0 canonical= error=
+  fallback CenterRoiInverted ms=30 fidelity=- gs=0 canonical= error=
+014_微信图片_20260720162740_39_1870.jpg	30	Exact	True	2	DataMatrix	(01)06921041489811(11)251027(17)271026(10)42601101(21)203855	unknown-ai: 未知或非法的 AI

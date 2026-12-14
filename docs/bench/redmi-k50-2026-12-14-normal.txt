@@ -1,0 +1,18 @@
+device: Xiaomi 22041211AC (Android 14, API 34)
+generatedAt: 2026-12-14T20:02:43.0052793+08:00
+engine: mlkit-bundled
+file	ms	fidelity	injectable	gsCount	symbology	canonicalOrText	error/warnings
+001_不清晰.png	53	-	False	0	-		
+002_GS1码.png	9	Exact	True	1	DataMatrix	(01)06921054651540(11)221124(17)271123(10)B22112401	
+003_UDI码图片_博士伦包装上的UDI码.png	11	Exact	True	2	DataMatrix	(01)06921041489781(11)221105(17)241104(10)42301002(21)008960	
+004_UDI码图片_多个包装盒.jpg	88	Exact	True	1	DataMatrix	(01)06971227401311(17)271130(11)221207(10)221105	
+005_UDI码图片_盒装侧面印刷的UDI二维码.png	10	Exact	True	2	DataMatrix	(01)06941948381506(11)221007(17)271006(10)A221007023(21)02479	
+006_UDI码图片_红框中的就是要扫码的UDI码.png	29	Partial	False	0	DataMatrix	(20)22	unknown-ai: 未知或非法的 AI | unknown-ai: 未知或非法的 AI | unknown-ai: 未知或非法的 AI
+007_UDI码图片_一个有67位字符的UDI码.png	26	Failed	False	0	Code128	MB60F29F0641	unknown-ai: 未知或非法的 AI
+008_微信图片_20260720162736_35_1870.jpg	15	-	False	0	-		
+009_柯达-唐明扫不出来的01.jpg	24	-	False	0	-		
+010_柯达-唐明扫不出来的03.jpg	25	-	False	0	-		
+011_微信图片_20260720162737_36_1870.jpg	26	Exact	True	2	DataMatrix	(01)06921041489774(11)250816(17)270815(10)42510154(21)202689	
+012_微信图片_20260720162738_37_1870.jpg	9	-	False	0	-		
+013_微信图片_20260720162739_38_1870.jpg	18	-	False	0	-		
+014_微信图片_20260720162740_39_1870.jpg	18	Exact	True	2	DataMatrix	(01)06921041489811(11)251027(17)271026(10)42601101(21)203855	unknown-ai: 未知或非法的 AI

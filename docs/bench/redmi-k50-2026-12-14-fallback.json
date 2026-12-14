@@ -1,0 +1,1245 @@
+{
+  "device": "Xiaomi 22041211AC (Android 14, API 34)",
+  "generatedAt": "2026-12-14T20:11:57.2436983+08:00",
+  "engine": "mlkit-bundled",
+  "files": [
+    {
+      "file": "001_不清晰.png",
+      "bytes": 60592,
+      "ms": 44,
+      "error": null,
+      "selected": null,
+      "barcodes": [],
+      "fallbacks": [
+        {
+          "pass": "InvertedFull",
+          "ms": 11,
+          "error": null,
+          "selected": {
+            "scanId": "01a27477732f7ec0a72036bdc841c87f",
+            "symbology": "DataMatrix",
+            "aim": null,
+            "fnc1": true,
+            "engine": "mlkit-bundled",
+            "decodeMs": 11,
+            "rawHex": "1D303130303733303832323632373636353137323930363330313043343034343239391D313132333037303732303032",
+            "text": "\u001D01007308226276651729063010C4044299\u001D112307072002",
+            "gs1": {
+              "fidelity": "Exact",
+              "canonical": "(01)00730822627665(17)290630(10)C4044299(11)230707(20)02",
+              "elements": [
+                {
+                  "ai": "01",
+                  "value": "00730822627665",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "17",
+                  "value": "290630",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "10",
+                  "value": "C4044299",
+                  "fixed": false,
+                  "gsTerminated": true,
+                  "valid": true
+                },
+                {
+                  "ai": "11",
+                  "value": "230707",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "20",
+                  "value": "02",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                }
+              ],
+              "warnings": [],
+              "hasGroupSeparator": true
+            },
+            "udi": {
+              "di": "00730822627665",
+              "gtin": "00730822627665",
+              "lot": "C4044299",
+              "ser": null,
+              "mfg": "2023-07-07",
+              "exp": "2029-06-30",
+              "qty": null,
+              "system": "GS1"
+            },
+            "scannedAt": 1797250314954,
+            "offline": false
+          }
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 18,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 17,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "002_GS1码.png",
+      "bytes": 1197,
+      "ms": 8,
+      "error": null,
+      "selected": {
+        "scanId": "01a2747773837d7795ae2f9ad1e2b7ab",
+        "symbology": "DataMatrix",
+        "aim": null,
+        "fnc1": true,
+        "engine": "mlkit-bundled",
+        "decodeMs": 8,
+        "rawHex": "1D30313036393231303534363531353430313132323131323431373237313132333130423232313132343031",
+        "text": "\u001D0106921054651540112211241727112310B22112401",
+        "gs1": {
+          "fidelity": "Exact",
+          "canonical": "(01)06921054651540(11)221124(17)271123(10)B22112401",
+          "elements": [
+            {
+              "ai": "01",
+              "value": "06921054651540",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "11",
+              "value": "221124",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "17",
+              "value": "271123",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "10",
+              "value": "B22112401",
+              "fixed": false,
+              "gsTerminated": false,
+              "valid": true
+            }
+          ],
+          "warnings": [],
+          "hasGroupSeparator": true
+        },
+        "udi": {
+          "di": "06921054651540",
+          "gtin": "06921054651540",
+          "lot": "B22112401",
+          "ser": null,
+          "mfg": "2022-11-24",
+          "exp": "2027-11-23",
+          "qty": null,
+          "system": "GS1"
+        },
+        "scannedAt": 1797250315137,
+        "offline": false
+      },
+      "barcodes": [
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D0106921054651540112211241727112310B22112401",
+          "canonical": "(01)06921054651540(11)221124(17)271123(10)B22112401",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D30313036393231303534363531353430313132323131323431373237313132333130423232313132343031",
+          "warnings": []
+        }
+      ],
+      "fallbacks": []
+    },
+    {
+      "file": "003_UDI码图片_博士伦包装上的UDI码.png",
+      "bytes": 867442,
+      "ms": 10,
+      "error": null,
+      "selected": {
+        "scanId": "01a2747773a6704f94ccaaa3d5249c08",
+        "symbology": "DataMatrix",
+        "aim": null,
+        "fnc1": true,
+        "engine": "mlkit-bundled",
+        "decodeMs": 10,
+        "rawHex": "1D3031303639323130343134383937383131313232313130353137323431313034313034323330313030321D3231303038393630",
+        "text": "\u001D010692104148978111221105172411041042301002\u001D21008960",
+        "gs1": {
+          "fidelity": "Exact",
+          "canonical": "(01)06921041489781(11)221105(17)241104(10)42301002(21)008960",
+          "elements": [
+            {
+              "ai": "01",
+              "value": "06921041489781",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "11",
+              "value": "221105",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "17",
+              "value": "241104",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "10",
+              "value": "42301002",
+              "fixed": false,
+              "gsTerminated": true,
+              "valid": true
+            },
+            {
+              "ai": "21",
+              "value": "008960",
+              "fixed": false,
+              "gsTerminated": false,
+              "valid": true
+            }
+          ],
+          "warnings": [],
+          "hasGroupSeparator": true
+        },
+        "udi": {
+          "di": "06921041489781",
+          "gtin": "06921041489781",
+          "lot": "42301002",
+          "ser": "008960",
+          "mfg": "2022-11-05",
+          "exp": "2024-11-04",
+          "qty": null,
+          "system": "GS1"
+        },
+        "scannedAt": 1797250315172,
+        "offline": false
+      },
+      "barcodes": [
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D010692104148978111221105172411041042301002\u001D21008960",
+          "canonical": "(01)06921041489781(11)221105(17)241104(10)42301002(21)008960",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D3031303639323130343134383937383131313232313130353137323431313034313034323330313030321D3231303038393630",
+          "warnings": []
+        }
+      ],
+      "fallbacks": []
+    },
+    {
+      "file": "004_UDI码图片_多个包装盒.jpg",
+      "bytes": 3024596,
+      "ms": 57,
+      "error": null,
+      "selected": {
+        "scanId": "01a27477741d7e2d9cd4fa4981f2c9b3",
+        "symbology": "DataMatrix",
+        "aim": null,
+        "fnc1": true,
+        "engine": "mlkit-bundled",
+        "decodeMs": 57,
+        "rawHex": "1D30313036393731323237343031333131313732373131333031313232313230373130323231313035",
+        "text": "\u001D0106971227401311172711301122120710221105",
+        "gs1": {
+          "fidelity": "Exact",
+          "canonical": "(01)06971227401311(17)271130(11)221207(10)221105",
+          "elements": [
+            {
+              "ai": "01",
+              "value": "06971227401311",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "17",
+              "value": "271130",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "11",
+              "value": "221207",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "10",
+              "value": "221105",
+              "fixed": false,
+              "gsTerminated": false,
+              "valid": true
+            }
+          ],
+          "warnings": [],
+          "hasGroupSeparator": true
+        },
+        "udi": {
+          "di": "06971227401311",
+          "gtin": "06971227401311",
+          "lot": "221105",
+          "ser": null,
+          "mfg": "2022-12-07",
+          "exp": "2027-11-30",
+          "qty": null,
+          "system": "GS1"
+        },
+        "scannedAt": 1797250315280,
+        "offline": false
+      },
+      "barcodes": [
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D0106971227401311172711301122120710221105",
+          "canonical": "(01)06971227401311(17)271130(11)221207(10)221105",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D30313036393731323237343031333131313732373131333031313232313230373130323231313035",
+          "warnings": []
+        },
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D0106971227401311172711301122120710221105",
+          "canonical": "(01)06971227401311(17)271130(11)221207(10)221105",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D30313036393731323237343031333131313732373131333031313232313230373130323231313035",
+          "warnings": []
+        },
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D0106971227401311172711301122120710221105",
+          "canonical": "(01)06971227401311(17)271130(11)221207(10)221105",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D30313036393731323237343031333131313732373131333031313232313230373130323231313035",
+          "warnings": []
+        },
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D0106971227401311172711301122120710221105",
+          "canonical": "(01)06971227401311(17)271130(11)221207(10)221105",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D30313036393731323237343031333131313732373131333031313232313230373130323231313035",
+          "warnings": []
+        },
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D0106971227401311172711301122120710221105",
+          "canonical": "(01)06971227401311(17)271130(11)221207(10)221105",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D30313036393731323237343031333131313732373131333031313232313230373130323231313035",
+          "warnings": []
+        },
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D0106971227401311172711301122120710221105",
+          "canonical": "(01)06971227401311(17)271130(11)221207(10)221105",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D30313036393731323237343031333131313732373131333031313232313230373130323231313035",
+          "warnings": []
+        },
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D0106971227401311172711301122120710221105",
+          "canonical": "(01)06971227401311(17)271130(11)221207(10)221105",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D30313036393731323237343031333131313732373131333031313232313230373130323231313035",
+          "warnings": []
+        },
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D0106971227401311172711301122120710221105",
+          "canonical": "(01)06971227401311(17)271130(11)221207(10)221105",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D30313036393731323237343031333131313732373131333031313232313230373130323231313035",
+          "warnings": []
+        },
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D0106971227401311172711301122120710221105",
+          "canonical": "(01)06971227401311(17)271130(11)221207(10)221105",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D30313036393731323237343031333131313732373131333031313232313230373130323231313035",
+          "warnings": []
+        }
+      ],
+      "fallbacks": []
+    },
+    {
+      "file": "005_UDI码图片_盒装侧面印刷的UDI二维码.png",
+      "bytes": 887043,
+      "ms": 6,
+      "error": null,
+      "selected": {
+        "scanId": "01a2747774417739bac37e039db7b333",
+        "symbology": "DataMatrix",
+        "aim": null,
+        "fnc1": true,
+        "engine": "mlkit-bundled",
+        "decodeMs": 6,
+        "rawHex": "1D30313036393431393438333831353036313132323130303731373237313030363130413232313030373032331D32313032343739",
+        "text": "\u001D0106941948381506112210071727100610A221007023\u001D2102479",
+        "gs1": {
+          "fidelity": "Exact",
+          "canonical": "(01)06941948381506(11)221007(17)271006(10)A221007023(21)02479",
+          "elements": [
+            {
+              "ai": "01",
+              "value": "06941948381506",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "11",
+              "value": "221007",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "17",
+              "value": "271006",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "10",
+              "value": "A221007023",
+              "fixed": false,
+              "gsTerminated": true,
+              "valid": true
+            },
+            {
+              "ai": "21",
+              "value": "02479",
+              "fixed": false,
+              "gsTerminated": false,
+              "valid": true
+            }
+          ],
+          "warnings": [],
+          "hasGroupSeparator": true
+        },
+        "udi": {
+          "di": "06941948381506",
+          "gtin": "06941948381506",
+          "lot": "A221007023",
+          "ser": "02479",
+          "mfg": "2022-10-07",
+          "exp": "2027-10-06",
+          "qty": null,
+          "system": "GS1"
+        },
+        "scannedAt": 1797250315327,
+        "offline": false
+      },
+      "barcodes": [
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D0106941948381506112210071727100610A221007023\u001D2102479",
+          "canonical": "(01)06941948381506(11)221007(17)271006(10)A221007023(21)02479",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D30313036393431393438333831353036313132323130303731373237313030363130413232313030373032331D32313032343739",
+          "warnings": []
+        }
+      ],
+      "fallbacks": []
+    },
+    {
+      "file": "006_UDI码图片_红框中的就是要扫码的UDI码.png",
+      "bytes": 1030702,
+      "ms": 23,
+      "error": null,
+      "selected": {
+        "scanId": "01a274777474781c9aeced16bd710738",
+        "symbology": "DataMatrix",
+        "aim": null,
+        "fnc1": false,
+        "engine": "mlkit-bundled",
+        "decodeMs": 23,
+        "rawHex": "3230323237383233",
+        "text": "20227823",
+        "gs1": {
+          "fidelity": "Partial",
+          "canonical": "(20)22",
+          "elements": [
+            {
+              "ai": "20",
+              "value": "22",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            }
+          ],
+          "warnings": [
+            {
+              "code": "unknown-ai",
+              "message": "未知或非法的 AI"
+            }
+          ],
+          "hasGroupSeparator": false
+        },
+        "udi": {
+          "di": null,
+          "gtin": null,
+          "lot": null,
+          "ser": null,
+          "mfg": null,
+          "exp": null,
+          "qty": null,
+          "system": "UNKNOWN"
+        },
+        "scannedAt": 1797250315373,
+        "offline": false
+      },
+      "barcodes": [
+        {
+          "format": 256,
+          "symbology": "QRCode",
+          "text": "http://www.128315.org?code=2581-065032591186911",
+          "canonical": "",
+          "fidelity": "Failed",
+          "injectable": false,
+          "mlKitRawBytesHex": "687474703A2F2F7777772E3132383331352E6F72673F636F64653D323538312D303635303332353931313836393131",
+          "warnings": [
+            "unknown-ai: 未知或非法的 AI"
+          ]
+        },
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "20227823",
+          "canonical": "(20)22",
+          "fidelity": "Partial",
+          "injectable": false,
+          "mlKitRawBytesHex": "3230323237383233",
+          "warnings": [
+            "unknown-ai: 未知或非法的 AI"
+          ]
+        },
+        {
+          "format": 1,
+          "symbology": "Code128",
+          "text": "6937093036040",
+          "canonical": "",
+          "fidelity": "Failed",
+          "injectable": false,
+          "mlKitRawBytesHex": "36393337303933303336303430",
+          "warnings": [
+            "unknown-ai: 未知或非法的 AI"
+          ]
+        }
+      ],
+      "fallbacks": [
+        {
+          "pass": "InvertedFull",
+          "ms": 21,
+          "error": null,
+          "selected": {
+            "scanId": "01a2747774a97bd496f49ef65832f0ad",
+            "symbology": "DataMatrix",
+            "aim": null,
+            "fnc1": true,
+            "engine": "mlkit-bundled",
+            "decodeMs": 21,
+            "rawHex": "1D3031303639333730393330333630343031313233313231383137323831323137313039313036393232",
+            "text": "\u001D01069370930360401123121817281217109106922",
+            "gs1": {
+              "fidelity": "Exact",
+              "canonical": "(01)06937093036040(11)231218(17)281217(10)9106922",
+              "elements": [
+                {
+                  "ai": "01",
+                  "value": "06937093036040",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "11",
+                  "value": "231218",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "17",
+                  "value": "281217",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "10",
+                  "value": "9106922",
+                  "fixed": false,
+                  "gsTerminated": false,
+                  "valid": true
+                }
+              ],
+              "warnings": [],
+              "hasGroupSeparator": true
+            },
+            "udi": {
+              "di": "06937093036040",
+              "gtin": "06937093036040",
+              "lot": "9106922",
+              "ser": null,
+              "mfg": "2023-12-18",
+              "exp": "2028-12-17",
+              "qty": null,
+              "system": "GS1"
+            },
+            "scannedAt": 1797250315428,
+            "offline": false
+          }
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 20,
+          "error": null,
+          "selected": {
+            "scanId": "01a2747774cb7244943364d99ee3f537",
+            "symbology": "QRCode",
+            "aim": null,
+            "fnc1": false,
+            "engine": "mlkit-bundled",
+            "decodeMs": 20,
+            "rawHex": "687474703A2F2F7777772E3132383331352E6F72673F636F64653D323538312D303635303332353931313836393131",
+            "text": "http://www.128315.org?code=2581-065032591186911",
+            "gs1": {
+              "fidelity": "Failed",
+              "canonical": "",
+              "elements": [],
+              "warnings": [
+                {
+                  "code": "unknown-ai",
+                  "message": "未知或非法的 AI"
+                }
+              ],
+              "hasGroupSeparator": false
+            },
+            "udi": {
+              "di": null,
+              "gtin": null,
+              "lot": null,
+              "ser": null,
+              "mfg": null,
+              "exp": null,
+              "qty": null,
+              "system": "UNKNOWN"
+            },
+            "scannedAt": 1797250315463,
+            "offline": false
+          }
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 14,
+          "error": null,
+          "selected": {
+            "scanId": "01a2747774fd7666b2a748deab255693",
+            "symbology": "DataMatrix",
+            "aim": null,
+            "fnc1": true,
+            "engine": "mlkit-bundled",
+            "decodeMs": 14,
+            "rawHex": "1D3031303639333730393330333630343031313233313231383137323831323137313039313036393232",
+            "text": "\u001D01069370930360401123121817281217109106922",
+            "gs1": {
+              "fidelity": "Exact",
+              "canonical": "(01)06937093036040(11)231218(17)281217(10)9106922",
+              "elements": [
+                {
+                  "ai": "01",
+                  "value": "06937093036040",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "11",
+                  "value": "231218",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "17",
+                  "value": "281217",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "10",
+                  "value": "9106922",
+                  "fixed": false,
+                  "gsTerminated": false,
+                  "valid": true
+                }
+              ],
+              "warnings": [],
+              "hasGroupSeparator": true
+            },
+            "udi": {
+              "di": "06937093036040",
+              "gtin": "06937093036040",
+              "lot": "9106922",
+              "ser": null,
+              "mfg": "2023-12-18",
+              "exp": "2028-12-17",
+              "qty": null,
+              "system": "GS1"
+            },
+            "scannedAt": 1797250315509,
+            "offline": false
+          }
+        }
+      ]
+    },
+    {
+      "file": "007_UDI码图片_一个有67位字符的UDI码.png",
+      "bytes": 560467,
+      "ms": 22,
+      "error": null,
+      "selected": {
+        "scanId": "01a27477752b768b8129ecbebf315c1c",
+        "symbology": "Code128",
+        "aim": null,
+        "fnc1": false,
+        "engine": "mlkit-bundled",
+        "decodeMs": 22,
+        "rawHex": "4D4236304632394630363431",
+        "text": "MB60F29F0641",
+        "gs1": {
+          "fidelity": "Failed",
+          "canonical": "",
+          "elements": [],
+          "warnings": [
+            {
+              "code": "unknown-ai",
+              "message": "未知或非法的 AI"
+            }
+          ],
+          "hasGroupSeparator": false
+        },
+        "udi": {
+          "di": null,
+          "gtin": null,
+          "lot": null,
+          "ser": null,
+          "mfg": null,
+          "exp": null,
+          "qty": null,
+          "system": "UNKNOWN"
+        },
+        "scannedAt": 1797250315560,
+        "offline": false
+      },
+      "barcodes": [
+        {
+          "format": 1,
+          "symbology": "Code128",
+          "text": "MB60F29F0641",
+          "canonical": "",
+          "fidelity": "Failed",
+          "injectable": false,
+          "mlKitRawBytesHex": "4D4236304632394630363431",
+          "warnings": [
+            "unknown-ai: 未知或非法的 AI"
+          ]
+        }
+      ],
+      "fallbacks": [
+        {
+          "pass": "InvertedFull",
+          "ms": 39,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 39,
+          "error": null,
+          "selected": {
+            "scanId": "01a27477759a753388df0aa3b0c3b911",
+            "symbology": "Code128",
+            "aim": null,
+            "fnc1": false,
+            "engine": "mlkit-bundled",
+            "decodeMs": 39,
+            "rawHex": "4D4236304632394630363431",
+            "text": "MB60F29F0641",
+            "gs1": {
+              "fidelity": "Failed",
+              "canonical": "",
+              "elements": [],
+              "warnings": [
+                {
+                  "code": "unknown-ai",
+                  "message": "未知或非法的 AI"
+                }
+              ],
+              "hasGroupSeparator": false
+            },
+            "udi": {
+              "di": null,
+              "gtin": null,
+              "lot": null,
+              "ser": null,
+              "mfg": null,
+              "exp": null,
+              "qty": null,
+              "system": "UNKNOWN"
+            },
+            "scannedAt": 1797250315671,
+            "offline": false
+          }
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 54,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "008_微信图片_20260720162736_35_1870.jpg",
+      "bytes": 137525,
+      "ms": 19,
+      "error": null,
+      "selected": null,
+      "barcodes": [],
+      "fallbacks": [
+        {
+          "pass": "InvertedFull",
+          "ms": 19,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 24,
+          "error": null,
+          "selected": {
+            "scanId": "01a27477769f797cb793b88ca29484e5",
+            "symbology": "DataMatrix",
+            "aim": null,
+            "fnc1": true,
+            "engine": "mlkit-bundled",
+            "decodeMs": 24,
+            "rawHex": "1D3031303639323130343134383937373431313235303831363137323730383135313034323531303135341D3231323032363837",
+            "text": "\u001D010692104148977411250816172708151042510154\u001D21202687",
+            "gs1": {
+              "fidelity": "Exact",
+              "canonical": "(01)06921041489774(11)250816(17)270815(10)42510154(21)202687",
+              "elements": [
+                {
+                  "ai": "01",
+                  "value": "06921041489774",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "11",
+                  "value": "250816",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "17",
+                  "value": "270815",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "10",
+                  "value": "42510154",
+                  "fixed": false,
+                  "gsTerminated": true,
+                  "valid": true
+                },
+                {
+                  "ai": "21",
+                  "value": "202687",
+                  "fixed": false,
+                  "gsTerminated": false,
+                  "valid": true
+                }
+              ],
+              "warnings": [],
+              "hasGroupSeparator": true
+            },
+            "udi": {
+              "di": "06921041489774",
+              "gtin": "06921041489774",
+              "lot": "42510154",
+              "ser": "202687",
+              "mfg": "2025-08-16",
+              "exp": "2027-08-15",
+              "qty": null,
+              "system": "GS1"
+            },
+            "scannedAt": 1797250315932,
+            "offline": false
+          }
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 20,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "009_柯达-唐明扫不出来的01.jpg",
+      "bytes": 540210,
+      "ms": 26,
+      "error": null,
+      "selected": null,
+      "barcodes": [],
+      "fallbacks": [
+        {
+          "pass": "InvertedFull",
+          "ms": 27,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 52,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 57,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "010_柯达-唐明扫不出来的03.jpg",
+      "bytes": 9720,
+      "ms": 26,
+      "error": null,
+      "selected": null,
+      "barcodes": [],
+      "fallbacks": [
+        {
+          "pass": "InvertedFull",
+          "ms": 25,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 28,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 25,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "011_微信图片_20260720162737_36_1870.jpg",
+      "bytes": 130275,
+      "ms": 21,
+      "error": null,
+      "selected": {
+        "scanId": "01a2747779397023ab210f142814da3b",
+        "symbology": "DataMatrix",
+        "aim": null,
+        "fnc1": true,
+        "engine": "mlkit-bundled",
+        "decodeMs": 21,
+        "rawHex": "1D3031303639323130343134383937373431313235303831363137323730383135313034323531303135341D3231323032363839",
+        "text": "\u001D010692104148977411250816172708151042510154\u001D21202689",
+        "gs1": {
+          "fidelity": "Exact",
+          "canonical": "(01)06921041489774(11)250816(17)270815(10)42510154(21)202689",
+          "elements": [
+            {
+              "ai": "01",
+              "value": "06921041489774",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "11",
+              "value": "250816",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "17",
+              "value": "270815",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "10",
+              "value": "42510154",
+              "fixed": false,
+              "gsTerminated": true,
+              "valid": true
+            },
+            {
+              "ai": "21",
+              "value": "202689",
+              "fixed": false,
+              "gsTerminated": false,
+              "valid": true
+            }
+          ],
+          "warnings": [],
+          "hasGroupSeparator": true
+        },
+        "udi": {
+          "di": "06921041489774",
+          "gtin": "06921041489774",
+          "lot": "42510154",
+          "ser": "202689",
+          "mfg": "2025-08-16",
+          "exp": "2027-08-15",
+          "qty": null,
+          "system": "GS1"
+        },
+        "scannedAt": 1797250316594,
+        "offline": false
+      },
+      "barcodes": [
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D010692104148977411250816172708151042510154\u001D21202689",
+          "canonical": "(01)06921041489774(11)250816(17)270815(10)42510154(21)202689",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D3031303639323130343134383937373431313235303831363137323730383135313034323531303135341D3231323032363839",
+          "warnings": []
+        }
+      ],
+      "fallbacks": []
+    },
+    {
+      "file": "012_微信图片_20260720162738_37_1870.jpg",
+      "bytes": 191782,
+      "ms": 13,
+      "error": null,
+      "selected": null,
+      "barcodes": [],
+      "fallbacks": [
+        {
+          "pass": "InvertedFull",
+          "ms": 14,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 29,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 43,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "013_微信图片_20260720162739_38_1870.jpg",
+      "bytes": 161514,
+      "ms": 22,
+      "error": null,
+      "selected": null,
+      "barcodes": [],
+      "fallbacks": [
+        {
+          "pass": "InvertedFull",
+          "ms": 25,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 21,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 30,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "014_微信图片_20260720162740_39_1870.jpg",
+      "bytes": 123286,
+      "ms": 30,
+      "error": null,
+      "selected": {
+        "scanId": "01a274777bb97595b58518f27f39c621",
+        "symbology": "DataMatrix",
+        "aim": null,
+        "fnc1": true,
+        "engine": "mlkit-bundled",
+        "decodeMs": 30,
+        "rawHex": "1D3031303639323130343134383938313131313235313032373137323731303236313034323630313130311D3231323033383535",
+        "text": "\u001D010692104148981111251027172710261042601101\u001D21203855",
+        "gs1": {
+          "fidelity": "Exact",
+          "canonical": "(01)06921041489811(11)251027(17)271026(10)42601101(21)203855",
+          "elements": [
+            {
+              "ai": "01",
+              "value": "06921041489811",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "11",
+              "value": "251027",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "17",
+              "value": "271026",
+              "fixed": true,
+              "gsTerminated": false,
+              "valid": true
+            },
+            {
+              "ai": "10",
+              "value": "42601101",
+              "fixed": false,
+              "gsTerminated": true,
+              "valid": true
+            },
+            {
+              "ai": "21",
+              "value": "203855",
+              "fixed": false,
+              "gsTerminated": false,
+              "valid": true
+            }
+          ],
+          "warnings": [],
+          "hasGroupSeparator": true
+        },
+        "udi": {
+          "di": "06921041489811",
+          "gtin": "06921041489811",
+          "lot": "42601101",
+          "ser": "203855",
+          "mfg": "2025-10-27",
+          "exp": "2027-10-26",
+          "qty": null,
+          "system": "GS1"
+        },
+        "scannedAt": 1797250317235,
+        "offline": false
+      },
+      "barcodes": [
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "S-B225002U",
+          "canonical": "",
+          "fidelity": "Failed",
+          "injectable": false,
+          "mlKitRawBytesHex": "532D4232323530303255",
+          "warnings": [
+            "unknown-ai: 未知或非法的 AI"
+          ]
+        },
+        {
+          "format": 16,
+          "symbology": "DataMatrix",
+          "text": "\u001D010692104148981111251027172710261042601101\u001D21203855",
+          "canonical": "(01)06921041489811(11)251027(17)271026(10)42601101(21)203855",
+          "fidelity": "Exact",
+          "injectable": true,
+          "mlKitRawBytesHex": "1D3031303639323130343134383938313131313235313032373137323731303236313034323630313130311D3231323033383535",
+          "warnings": []
+        }
+      ],
+      "fallbacks": []
+    }
+  ]
+}
