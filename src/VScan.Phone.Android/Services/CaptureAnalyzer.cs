@@ -20,6 +20,9 @@ namespace VScan.Phone.Services;
 /// </summary>
 internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyzer
 {
+    /// <summary>ML Kit 每连续 N 次没有候选，才跑一次同步 ZXing，避免所有失败帧都叠加双解码耗时。</summary>
+    private const int ZxingFallbackEvery = 2;
+
     private static readonly FramePass[] PassSchedule =
     [
         FramePass.NormalFull,
@@ -35,6 +38,7 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
     private readonly Action<IReadOnlyList<DecodedBarcode>> _onCandidates;
     private int _busy;
     private int _passIndex;
+    private int _fallbackCount;
     private volatile bool _stopped;
 
     public CaptureAnalyzer(IExecutor executor, Action<IReadOnlyList<DecodedBarcode>> onCandidates)
@@ -115,7 +119,7 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
 
             _scanner.Process(input)
-                .AddOnCompleteListener(_executor, new CompleteListener(task => OnComplete(task, input, image, ownedBitmap, started)));
+                .AddOnCompleteListener(_executor, new CompleteListener(task => OnComplete(task, pass, input, image, ownedBitmap, started)));
         }
         catch (Exception exception)
         {
@@ -139,6 +143,7 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
 
     private void OnComplete(
         GmsTask task,
+        FramePass pass,
         InputImage input,
         IImageProxy image,
         Bitmap? ownedBitmap,
@@ -146,39 +151,41 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
     {
         try
         {
-            if (!task.IsSuccessful)
+            List<DecodedBarcode>? candidates = null;
+
+            if (task.IsSuccessful && task.Result is { } result)
             {
-                if (task.Exception is not null)
+                IList<Barcode>? barcodes = JavaList<Barcode>.FromJniHandle(result.Handle, JniHandleOwnership.DoNotTransfer);
+                if (barcodes is not null && barcodes.Count > 0)
                 {
-                    Android.Util.Log.Warn("VScan", "ML Kit 识别失败: " + task.Exception.Message);
+                    int decodeMs = (int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                    candidates = MlKitBarcodeMapper.ToCandidates(barcodes, decodeMs, DateTimeOffset.Now);
                 }
-
-                return;
             }
-
-            if (task.Result is not { } result)
+            else if (task.Exception is not null)
             {
-                return;
+                Android.Util.Log.Warn("VScan", "ML Kit 识别失败: " + task.Exception.Message);
             }
 
-            IList<Barcode>? barcodes = JavaList<Barcode>.FromJniHandle(result.Handle, JniHandleOwnership.DoNotTransfer);
-            if (barcodes is null || barcodes.Count == 0)
-            {
-                return;
-            }
-
-            int decodeMs = (int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            List<DecodedBarcode> candidates =
-                MlKitBarcodeMapper.ToCandidates(barcodes, decodeMs, DateTimeOffset.Now);
-
-            if (candidates.Count > 0)
+            if (candidates is { Count: > 0 })
             {
                 _onCandidates(candidates);
+                return;
+            }
+
+            // ML Kit 没有候选：按当前 pass 的极性/ROI，用 Y 平面跑托管 ZXing 兜底。
+            if (Interlocked.Increment(ref _fallbackCount) % ZxingFallbackEvery == 0)
+            {
+                List<DecodedBarcode> zxingCandidates = ZxingBarcodeDecoder.TryDecode(image, pass);
+                if (zxingCandidates.Count > 0)
+                {
+                    _onCandidates(zxingCandidates);
+                }
             }
         }
         catch (Exception exception)
         {
-            Android.Util.Log.Warn("VScan", "处理 ML Kit 结果失败: " + exception.Message);
+            Android.Util.Log.Warn("VScan", "处理解码结果失败: " + exception.Message);
         }
         finally
         {
