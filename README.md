@@ -7,7 +7,7 @@
 | 运行时 | .NET 10 (LTS) / C# 14 |
 | UI | Avalonia 12.1.x |
 | 首期范围 | Android 手机端 + Windows PC 端，局域网 WiFi |
-| 状态 | 规划/设计阶段（v0.1） |
+| 状态 | M1 进行中：PC 端与手机端代码已就绪，手机端待真机验证 |
 
 ## 文档
 
@@ -30,7 +30,7 @@
 | `VScan.Injection` 键盘注入 | ✅ Unicode + 剪贴板路径通过 S4 自检；扫描码路径受输入法干扰，已降级 |
 | TLS + 配对 + UDP 发现 | ⚠️ 配对（6 位码、单次、5 分钟）与 UDP 发现已实现；TLS 代码就绪但本机无法握手（见 04-T2） |
 | PC 端托盘应用（接线注入） | ✅ 基础版：托盘、配对码、历史、暂停、结尾键；S5 通过（P95 238ms，04-S5） |
-| Avalonia 手机端 + 相机 | ⬜（VS 2026 的 Android SDK/JDK 路径已确认：`C:\Program Files (x86)\Android\android-sdk`、`C:\Program Files\Android\openjdk\jdk-21.0.8`） |
+| Avalonia 手机端 + 相机 | ⚠️ 代码完成、Debug APK 构建通过（CameraX 1.6.2 + ML Kit bundled，模型已进 APK）；**无真机/模拟器，运行时未验证**（见 04-A1） |
 
 ## 核心链路
 
@@ -59,7 +59,25 @@ dotnet run --project src/VScan.Spike.Injector -- unicode    # 或 clipboard / sc
 
 # 端到端演示：进程内起服务端 + 模拟手机发 3 条扫码
 dotnet run --project src/VScan.Simulator -- --self-host --count 3
+
+# PC 托盘应用（启动后托盘/主窗口显示配对码；首次运行需允许 Windows 防火墙放行 47100/47101）
+dotnet run --project src/VScan.Desktop -c Debug
 ```
+
+### Android 构建与安装
+
+本机 SDK/JDK 由 VS2026 安装，未写入 PATH/环境变量；构建前显式指定（或自行设置同名环境变量）：
+
+```powershell
+$env:ANDROID_HOME = 'C:\Program Files (x86)\Android\android-sdk'
+$env:JAVA_HOME    = 'C:\Program Files\Android\openjdk\jdk-21.0.8'
+dotnet build src/VScan.Phone.Android -c Debug
+adb install -r src/VScan.Phone.Android/bin/Debug/net10.0-android/com.vscan.phone-Signed.apk
+```
+
+手机与 PC 需在**同一局域网**；手机输入 PC 的局域网 IP 与 PC 主窗口显示的 6 位配对码即可。
+APK 目前为 debug 签名，首次使用请手动授予相机权限。详细验证记录与未验证项见
+[04-实测记录](docs/04-实测记录.md) A1 节。
 
 > 本机若无法访问 nuget.org，在仓库根放置 `NuGet.Config` 指向本机缓存
 > （`fallbackPackageFolders`）。该文件已加入 `.gitignore`，因人而异。

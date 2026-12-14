@@ -1,0 +1,75 @@
+using VScan.Protocol;
+
+namespace VScan.Phone.Models;
+
+/// <summary>手机端最近扫码历史（内存态，最多 200 条）。</summary>
+public sealed class PhoneHistoryItem
+{
+    public PhoneHistoryItem(ScanBody body)
+    {
+        ScanId = body.ScanId;
+        Symbology = body.Symbology;
+
+        if (body.Gs1 is { } gs1 && !string.IsNullOrEmpty(gs1.Canonical))
+        {
+            Title = gs1.Canonical;
+            Fidelity = gs1.Fidelity;
+        }
+        else
+        {
+            Title = Escape(body.Text);
+            Fidelity = body.Gs1?.Fidelity ?? "Failed";
+        }
+
+        Detail = BuildDetail(body);
+        AckText = "发送中…";
+    }
+
+    public string ScanId { get; }
+
+    public string Title { get; }
+
+    public string Detail { get; }
+
+    public string Symbology { get; }
+
+    public string Fidelity { get; }
+
+    public string AckResult { get; set; } = string.Empty;
+
+    public string AckText { get; set; }
+
+    private static string BuildDetail(ScanBody body)
+    {
+        DateTimeOffset time = DateTimeOffset.FromUnixTimeMilliseconds(body.ScannedAt).ToLocalTime();
+        string udi = string.Empty;
+        if (body.Udi is { } u)
+        {
+            var parts = new List<string>(3);
+            if (!string.IsNullOrEmpty(u.Lot))
+            {
+                parts.Add("批号 " + u.Lot);
+            }
+
+            if (!string.IsNullOrEmpty(u.Exp))
+            {
+                parts.Add("效期 " + u.Exp);
+            }
+
+            if (!string.IsNullOrEmpty(u.Ser))
+            {
+                parts.Add("序列 " + u.Ser);
+            }
+
+            if (parts.Count > 0)
+            {
+                udi = " · " + string.Join(" / ", parts);
+            }
+        }
+
+        return $"{body.Symbology} · {body.Gs1?.Fidelity ?? "Failed"} · {time:HH:mm:ss}{udi}";
+    }
+
+    private static string Escape(string text)
+        => text.Replace("\u001D", "␝").Replace("\r", " ").Replace("\n", " ");
+}

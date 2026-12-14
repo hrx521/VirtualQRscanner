@@ -14,6 +14,8 @@
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
     <AndroidUseDefaultAotProfile>false</AndroidUseDefaultAotProfile>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <!-- AndroidX 绑定会把不少 CameraX 公开 API 标成 XAOBS001（“Google 内部 API”）。 -->
+    <NoWarn>$(NoWarn);XAOBS001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

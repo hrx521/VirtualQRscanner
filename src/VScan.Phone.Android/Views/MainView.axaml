@@ -1,5 +1,61 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="VScan.Phone.Views.MainView">
-  <TextBlock Text="VScan 虚拟扫码枪" Margin="24" />
+             x:Class="VScan.Phone.Views.MainView"
+             Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="20,16,20,28" Spacing="14">
+      <StackPanel Spacing="2">
+        <TextBlock Text="VScan 虚拟扫码枪" FontSize="26" FontWeight="Bold" />
+        <TextBlock Text="手机扫码 · WiFi 发送 · PC 模拟键盘输入"
+                   FontSize="13" Opacity="0.65" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+              CornerRadius="12" Padding="14">
+        <StackPanel Spacing="10">
+          <TextBlock Text="连接 PC" FontWeight="SemiBold" />
+          <TextBox x:Name="HostBox" PlaceholderText="PC 的局域网地址，如 192.168.1.20" />
+          <Grid ColumnDefinitions="*,120" ColumnSpacing="8">
+            <TextBox x:Name="PortBox" PlaceholderText="端口" />
+            <TextBox Grid.Column="1" x:Name="PairCodeBox" PlaceholderText="6 位配对码" MaxLength="6" />
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="ConnectButton" Content="连接" Click="OnConnectClicked" />
+            <Button x:Name="PairButton" Content="配对" Click="OnPairClicked" />
+          </StackPanel>
+          <TextBlock x:Name="StatusText" TextWrapping="Wrap" Opacity="0.8" />
+          <TextBlock x:Name="DeviceText" FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <Button x:Name="ScanButton" Content="扫码"
+              Click="OnScanClicked"
+              HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Center"
+              FontSize="22" Padding="0,14" />
+      <TextBlock x:Name="ScanHint"
+                 Text="连接 PC 并完成配对后可以扫码；结果自动发送到 PC 当前前台输入框。"
+                 FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
+
+      <StackPanel Spacing="6">
+        <TextBlock Text="最近扫码" FontWeight="SemiBold" />
+        <TextBlock x:Name="EmptyHistoryText" Text="还没有扫码记录"
+                   FontSize="13" Opacity="0.55" />
+        <ItemsControl x:Name="HistoryItems">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Margin="0,4" Padding="12" CornerRadius="10"
+                      Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Detail}" FontSize="12" Opacity="0.65" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding AckText}" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

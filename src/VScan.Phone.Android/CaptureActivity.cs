@@ -1,0 +1,311 @@
+using System.Text.Json;
+using Android.App;
+using Android.Content;
+using Android.Content.PM;
+using Android.Graphics;
+using Android.Media;
+using Android.OS;
+using Android.Runtime;
+using Android.Views;
+using Android.Widget;
+using AndroidX.AppCompat.App;
+using AndroidX.Camera.Core;
+using AndroidX.Camera.Lifecycle;
+using AndroidX.Camera.View;
+using AndroidX.Core.App;
+using AndroidX.Core.Content;
+using Google.Common.Util.Concurrent;
+using Java.Util.Concurrent;
+using VScan.Core.Models;
+using VScan.Phone.Services;
+using VScan.Protocol;
+
+namespace VScan.Phone;
+
+/// <summary>
+/// 原生扫码页（CameraX Preview + ImageAnalysis + ML Kit bundled）。
+/// 采用设计文档中的回退方案：相机页用原生 View，Avalonia 只负责主界面与结果展示，
+/// 以规避 Avalonia 12 在 Android 上嵌入原生预览的 z-order/生命周期风险。
+/// </summary>
+[Activity(
+    Label = "扫描",
+    Theme = "@style/MyTheme.NoActionBar",
+    Exported = false,
+    ScreenOrientation = ScreenOrientation.Portrait,
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode | ConfigChanges.Density)]
+public sealed class CaptureActivity : AppCompatActivity
+{
+    public const string ExtraScanBody = "vscan.scanBody";
+
+    private const int CameraPermissionRequest = 4101;
+    private const int NonGs1GraceMs = 600;
+
+    private Handler? _handler;
+    private IExecutorService? _executor;
+    private CaptureAnalyzer? _analyzer;
+    private ImageAnalysis? _analysis;
+    private ProcessCameraProvider? _cameraProvider;
+    private PreviewView? _previewView;
+    private ToneGenerator? _tone;
+    private int _pendingScheduled;
+    private int _completed;
+    private ScanResult? _pending;
+
+    protected override void OnCreate(Bundle? savedInstanceState)
+    {
+        base.OnCreate(savedInstanceState);
+
+        Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
+
+        var root = new FrameLayout(this);
+        _previewView = new PreviewView(this);
+        _previewView.SetScaleType(PreviewView.ScaleType.FillCenter);
+        root.AddView(_previewView, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent,
+            ViewGroup.LayoutParams.MatchParent));
+
+        var hint = new TextView(this)
+        {
+            Text = "对准 GS1 / UDI 码，自动识别",
+        };
+        hint.SetTextColor(Color.White);
+        hint.SetTextSize(Android.Util.ComplexUnitType.Sp, 16);
+        hint.Gravity = GravityFlags.Center;
+        hint.SetBackgroundColor(Color.Argb(160, 0, 0, 0));
+        hint.SetPadding(Dp(16), Dp(12), Dp(16), Dp(12));
+        root.AddView(hint, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent,
+            ViewGroup.LayoutParams.WrapContent,
+            GravityFlags.Top));
+
+        var cancel = new Button(this)
+        {
+            Text = "取消",
+        };
+        cancel.Click += (_, _) => Finish();
+        root.AddView(cancel, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent,
+            ViewGroup.LayoutParams.WrapContent,
+            GravityFlags.Bottom | GravityFlags.CenterHorizontal)
+        {
+            BottomMargin = Dp(40),
+        });
+
+        SetContentView(root);
+
+        _handler = new Handler(Looper.MainLooper!);
+
+        if (ContextCompat.CheckSelfPermission(this, Android.Manifest.Permission.Camera) == Permission.Granted)
+        {
+            StartCamera();
+        }
+        else
+        {
+            ActivityCompat.RequestPermissions(this, [Android.Manifest.Permission.Camera], CameraPermissionRequest);
+        }
+    }
+
+    public override void OnRequestPermissionsResult(
+        int requestCode,
+        string[] permissions,
+        [GeneratedEnum] Permission[] grantResults)
+    {
+        base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode != CameraPermissionRequest)
+        {
+            return;
+        }
+
+        if (grantResults.Length > 0 && grantResults[0] == Permission.Granted)
+        {
+            StartCamera();
+        }
+        else
+        {
+            Toast.MakeText(this, "需要相机权限才能扫码", ToastLength.Long)?.Show();
+            Finish();
+        }
+    }
+
+    protected override void OnDestroy()
+    {
+        _handler?.RemoveCallbacksAndMessages(null);
+        _analysis?.ClearAnalyzer();
+        _cameraProvider?.UnbindAll();
+        _analyzer?.Shutdown();
+        _executor?.Shutdown();
+        _tone?.Release();
+        base.OnDestroy();
+    }
+
+    private void StartCamera()
+    {
+        IListenableFuture future = ProcessCameraProvider.GetInstance(this);
+        future.AddListener(
+            new Java.Lang.Runnable(() => BindCamera(future)),
+            ContextCompat.GetMainExecutor(this));
+    }
+
+    private void BindCamera(IListenableFuture future)
+    {
+        if (IsFinishing || IsDestroyed)
+        {
+            return;
+        }
+
+        try
+        {
+            if (future.Get() is not ProcessCameraProvider provider)
+            {
+                ShowError("无法取得相机服务");
+                return;
+            }
+
+            _cameraProvider = provider;
+            CameraSelector selector = CameraSelector.DefaultBackCamera!;
+            if (!provider.HasCamera(selector))
+            {
+                ShowError("设备没有可用的后置相机");
+                return;
+            }
+
+            _executor = Executors.NewSingleThreadExecutor()!;
+            _analyzer = new CaptureAnalyzer(_executor, OnCandidates);
+
+            Preview preview = new Preview.Builder().Build()!;
+            preview.SetSurfaceProvider(ContextCompat.GetMainExecutor(this), _previewView!.SurfaceProvider);
+
+#pragma warning disable CS0618 // SetTargetResolution 已弃用但仍是 CameraX 1.6 上最直接的 720p 设定
+            var builder = new ImageAnalysis.Builder();
+            builder.SetBackpressureStrategy(ImageAnalysis.StrategyKeepOnlyLatest);
+            builder.SetTargetResolution(new Android.Util.Size(1280, 720));
+            ImageAnalysis analysis = builder.Build()!;
+#pragma warning restore CS0618
+
+            _analysis = analysis;
+            analysis.SetAnalyzer(_executor, _analyzer);
+
+            provider.UnbindAll();
+            provider.BindToLifecycle(this, selector, preview, analysis);
+        }
+        catch (Exception exception)
+        {
+            Android.Util.Log.Error("VScan", "启动相机失败: " + exception);
+            ShowError("启动相机失败：" + exception.Message);
+        }
+    }
+
+    private void OnCandidates(IReadOnlyList<DecodedBarcode> candidates)
+    {
+        ScanResult? result = BarcodeCandidateSelector.Select(candidates);
+        if (result is null)
+        {
+            return;
+        }
+
+        if (result.IsInjectable)
+        {
+            FinalizeScan(result);
+            return;
+        }
+
+        // 同一帧可能同时出现 GS1 DataMatrix 与普通二维码（见样码 006）。
+        // 先等一小段时间，看后续帧能否找到可注入的 GS1 码；超时后再发送当前最佳的非 GS1 码。
+        Volatile.Write(ref _pending, result);
+        if (Interlocked.Exchange(ref _pendingScheduled, 1) == 0)
+        {
+            _handler?.PostDelayed(new Java.Lang.Runnable(FinalizePending), NonGs1GraceMs);
+        }
+    }
+
+    private void FinalizePending()
+    {
+        ScanResult? pending = Volatile.Read(ref _pending);
+        if (pending is not null)
+        {
+            FinalizeScan(pending);
+        }
+    }
+
+    private void FinalizeScan(ScanResult result)
+    {
+        if (Interlocked.Exchange(ref _completed, 1) == 1)
+        {
+            return;
+        }
+
+        _analyzer?.Stop();
+
+        ScanBody body;
+        try
+        {
+            body = ScanMapper.ToBody(result);
+        }
+        catch (Exception exception)
+        {
+            Android.Util.Log.Error("VScan", "构造扫码消息失败: " + exception);
+            ShowError("扫码结果处理失败");
+            return;
+        }
+
+        string json = JsonSerializer.Serialize(body, ProtocolCodec.Options);
+
+        RunOnUiThread(new Java.Lang.Runnable(() =>
+        {
+            if (IsFinishing || IsDestroyed)
+            {
+                return;
+            }
+
+            Feedback();
+
+            var data = new Intent();
+            data.PutExtra(ExtraScanBody, json);
+            SetResult(Result.Ok, data);
+            Finish();
+        }));
+    }
+
+    private void Feedback()
+    {
+        try
+        {
+            Vibrator? vibrator = OperatingSystem.IsAndroidVersionAtLeast(31)
+                ? (GetSystemService(Context.VibratorManagerService) as VibratorManager)?.DefaultVibrator
+                : GetSystemService(Context.VibratorService) as Vibrator;
+
+            vibrator?.Vibrate(VibrationEffect.CreateOneShot(60, VibrationEffect.DefaultAmplitude));
+        }
+        catch (Exception)
+        {
+            // 反馈失败不影响扫码。
+        }
+
+        try
+        {
+            _tone ??= new ToneGenerator(Android.Media.Stream.Music, 80);
+            _tone.StartTone(Tone.PropBeep, 120);
+        }
+        catch (Exception)
+        {
+            // 反馈失败不影响扫码。
+        }
+    }
+
+    private void ShowError(string message)
+    {
+        RunOnUiThread(new Java.Lang.Runnable(() =>
+        {
+            if (IsFinishing || IsDestroyed)
+            {
+                return;
+            }
+
+            Toast.MakeText(this, message, ToastLength.Long)?.Show();
+            Finish();
+        }));
+    }
+
+    private int Dp(int value) => (int)(value * Resources?.DisplayMetrics?.Density ?? value);
+}
