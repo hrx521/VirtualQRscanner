@@ -46,6 +46,38 @@ public class DiscoveryTests
     }
 
     [Fact(Timeout = 30_000)]
+    public async Task DiscoveryClient_ReturnsResponderAddress()
+    {
+        int udpPort = GetFreeUdpPort();
+
+        await using var server = new ScanServer(new ScanServerOptions
+        {
+            Host = "127.0.0.1",
+            Port = 0,
+            PcId = "pc-disc-address",
+            PcName = "Discovery Address PC",
+            RequirePairing = true,
+            DiscoveryPort = udpPort,
+        });
+
+        await server.StartAsync();
+
+        var found = await DiscoveryClient.DiscoverEndpointsAsync(TimeSpan.FromMilliseconds(800), udpPort);
+
+        DiscoveredPc match = Assert.Single(found, item => item.Info.PcId == "pc-disc-address");
+        Assert.Equal(server.Port, match.Info.Port);
+        Assert.Equal("Discovery Address PC", match.Info.Name);
+
+        // 回复包的源地址取决于操作系统路由（回环 who 的回复也可能从局域网地址发出）；
+        // 这里只要求它是本机实际持有的 IP，而不是任意外部地址。
+        IPAddress[] localAddresses = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+            .SelectMany(networkInterface => networkInterface.GetIPProperties().UnicastAddresses)
+            .Select(unicast => unicast.Address)
+            .ToArray();
+        Assert.Contains(match.Address, localAddresses);
+    }
+
+    [Fact(Timeout = 30_000)]
     public async Task DiscoveryClient_FindsServer_PairingFlagAndPort()
     {
         int udpPort = GetFreeUdpPort();

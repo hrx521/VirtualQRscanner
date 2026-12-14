@@ -4,10 +4,23 @@ using VScan.Protocol;
 
 namespace VScan.Client;
 
+/// <summary>一次 UDP 发现的完整结果：PC 信息 + 回复包的来源地址（手机连接用）。</summary>
+public sealed record DiscoveredPc(DiscoveryInfo Info, IPAddress Address);
+
 /// <summary>UDP 发现客户端：广播 who 并收集 PC 回复。</summary>
 public static class DiscoveryClient
 {
     public static async Task<IReadOnlyList<DiscoveryInfo>> DiscoverAsync(
+        TimeSpan timeout,
+        int port = DiscoveryProtocol.Port,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<DiscoveredPc> found = await DiscoverEndpointsAsync(timeout, port, cancellationToken)
+            .ConfigureAwait(false);
+        return found.Select(item => item.Info).ToList();
+    }
+
+    public static async Task<IReadOnlyList<DiscoveredPc>> DiscoverEndpointsAsync(
         TimeSpan timeout,
         int port = DiscoveryProtocol.Port,
         CancellationToken cancellationToken = default)
@@ -22,7 +35,7 @@ public static class DiscoveryClient
         await SendQuietlyAsync(udp, who, new IPEndPoint(IPAddress.Loopback, port), cancellationToken)
             .ConfigureAwait(false);
 
-        var results = new List<DiscoveryInfo>();
+        var results = new List<DiscoveredPc>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
         using var window = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -36,7 +49,13 @@ public static class DiscoveryClient
                 DiscoveryInfo? info = DiscoveryProtocol.ParseInfo(received.Buffer);
                 if (info is not null && seen.Add(info.PcId))
                 {
-                    results.Add(info);
+                    IPAddress address = received.RemoteEndPoint.Address;
+                    if (address.IsIPv4MappedToIPv6)
+                    {
+                        address = address.MapToIPv4();
+                    }
+
+                    results.Add(new DiscoveredPc(info, address));
                 }
             }
             catch (OperationCanceledException)
