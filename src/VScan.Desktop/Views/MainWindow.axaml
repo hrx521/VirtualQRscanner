@@ -13,16 +13,27 @@
 
     <Border Grid.Row="1" Margin="0,12,0,0" Padding="12" CornerRadius="8"
             Background="#14888888">
-      <StackPanel Orientation="Horizontal" Spacing="16">
-        <StackPanel>
-          <TextBlock Text="配对码（5 分钟有效）" FontSize="12" />
-          <TextBlock x:Name="PairingCodeText" FontSize="28" FontWeight="Bold" Text="------" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <StackPanel Spacing="8" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="16">
+            <StackPanel>
+              <TextBlock Text="配对码（5 分钟有效）" FontSize="12" />
+              <TextBlock x:Name="PairingCodeText" FontSize="28" FontWeight="Bold" Text="------" />
+            </StackPanel>
+            <Button x:Name="NewPairButton" Content="生成新配对码"
+                    VerticalAlignment="Center" Click="OnNewPairClick" />
+          </StackPanel>
+          <TextBlock x:Name="PairingHintText" TextWrapping="Wrap"
+                     Text="手机扫码配对，或在连接后输入 6 位码" />
         </StackPanel>
-        <Button x:Name="NewPairButton" Content="生成新配对码"
-                VerticalAlignment="Center" Click="OnNewPairClick" />
-        <TextBlock x:Name="PairingHintText" VerticalAlignment="Center"
-                   Text="手机连接后在配对框输入 6 位码" />
-      </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+          <Image x:Name="PairingQrImage" Width="180" Height="180"
+                 Stretch="Uniform" IsVisible="False"
+                 RenderOptions.BitmapInterpolationMode="None" />
+          <TextBlock x:Name="PairingQrHint" Text="启动后生成配对二维码"
+                     FontSize="11" Opacity="0.7" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
     </Border>
 
     <ListBox x:Name="HistoryList" Grid.Row="2" Margin="0,12,0,0" ItemsSource="{Binding History}">

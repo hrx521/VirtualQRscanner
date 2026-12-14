@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using VScan.Desktop.Services;
+using VScan.Protocol;
 using VScan.Server;
 
 namespace VScan.Desktop.Views;
@@ -75,7 +76,49 @@ public partial class MainWindow : Window
     {
         _token = _host.CreatePairingToken();
         PairingCodeText.Text = _token.Code;
-        PairingHintText.Text = $"有效期至 {_token.ExpiresAt.ToLocalTime():HH:mm:ss}";
+        UpdatePairingQr();
+    }
+
+    private void UpdatePairingQr()
+    {
+        if (_token is null)
+        {
+            PairingCodeText.Text = "------";
+            PairingHintText.Text = "配对码已过期，点击生成新配对码";
+            PairingQrImage.Source = null;
+            PairingQrImage.IsVisible = false;
+            PairingQrHint.Text = "配对码已过期";
+            return;
+        }
+
+        string expiry = $"有效期至 {_token.ExpiresAt.ToLocalTime():HH:mm:ss}";
+        string? host = LanAddressResolver.GetPrimaryIPv4();
+        int port = _host.Server.Port;
+
+        if (host is null || port <= 0)
+        {
+            PairingHintText.Text = $"{expiry} · 未找到局域网 IPv4，请检查网络或手动输入 6 位码";
+            PairingQrImage.Source = null;
+            PairingQrImage.IsVisible = false;
+            PairingQrHint.Text = "未找到局域网 IP";
+            return;
+        }
+
+        try
+        {
+            var payload = new PairingQrPayload(host, port, _token.Code, Environment.MachineName);
+            PairingQrImage.Source = QrCodeRenderer.Render(payload.ToUri());
+            PairingQrImage.IsVisible = true;
+            PairingQrHint.Text = "手机扫此码配对";
+            PairingHintText.Text = $"{expiry} · {host}:{port}";
+        }
+        catch (Exception exception)
+        {
+            PairingQrImage.Source = null;
+            PairingQrImage.IsVisible = false;
+            PairingQrHint.Text = "二维码生成失败";
+            PairingHintText.Text = $"{expiry} · {host}:{port} · {exception.Message}";
+        }
     }
 
     private void RefreshStatus()
@@ -83,8 +126,7 @@ public partial class MainWindow : Window
         if (_token is not null && _token.ExpiresAt <= DateTimeOffset.UtcNow)
         {
             _token = null;
-            PairingCodeText.Text = "------";
-            PairingHintText.Text = "配对码已过期，点击生成新配对码";
+            UpdatePairingQr();
         }
 
         var sessions = _host.Sessions;
