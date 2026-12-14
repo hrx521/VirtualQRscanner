@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="VScan.Desktop.Views.MainWindow"
+        Title="VScan 虚拟扫码枪"
+        Width="980" Height="660"
+        MinWidth="760" MinHeight="480"
+        WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16">
+
+    <TextBlock x:Name="StatusText" Grid.Row="0"
+               FontSize="18" FontWeight="SemiBold"
+               Text="正在启动服务端…" />
+
+    <Border Grid.Row="1" Margin="0,12,0,0" Padding="12" CornerRadius="8"
+            Background="#14888888">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <StackPanel>
+          <TextBlock Text="配对码（5 分钟有效）" FontSize="12" />
+          <TextBlock x:Name="PairingCodeText" FontSize="28" FontWeight="Bold" Text="------" />
+        </StackPanel>
+        <Button x:Name="NewPairButton" Content="生成新配对码"
+                VerticalAlignment="Center" Click="OnNewPairClick" />
+        <TextBlock x:Name="PairingHintText" VerticalAlignment="Center"
+                   Text="手机连接后在配对框输入 6 位码" />
+      </StackPanel>
+    </Border>
+
+    <ListBox x:Name="HistoryList" Grid.Row="2" Margin="0,12,0,0" ItemsSource="{Binding History}">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <StackPanel>
+            <TextBlock Text="{Binding Display}" FontFamily="Consolas" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.7" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="0,12,0,0">
+      <CheckBox x:Name="PauseCheck" Content="暂停注入" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                  HorizontalAlignment="Right">
+        <TextBlock Text="结尾键:" VerticalAlignment="Center" />
+        <ComboBox x:Name="TerminatorBox" SelectedIndex="0" Width="110">
+          <ComboBoxItem Content="Enter" />
+          <ComboBoxItem Content="Tab" />
+          <ComboBoxItem Content="None" />
+        </ComboBox>
+      </StackPanel>
+      <TextBlock x:Name="DevicesText" Grid.Column="2" Margin="16,0,0,0"
+                 VerticalAlignment="Center" />
+    </Grid>
+  </Grid>
+</Window>

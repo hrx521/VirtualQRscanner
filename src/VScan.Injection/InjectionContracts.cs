@@ -22,8 +22,8 @@ public sealed record InjectOptions
     /// <summary>SendInput 失败时是否允许剪贴板兜底。</summary>
     public bool AllowClipboardFallback { get; init; } = true;
 
-    /// <summary>超过该长度直接走剪贴板。</summary>
-    public int ClipboardThreshold { get; init; } = 128;
+    /// <summary>超过该长度直接走剪贴板。实测 SendInput Unicode 单事件在中文输入法下约 10ms，60 字符的 UDI 串要 1.3s，故降到 32。</summary>
+    public int ClipboardThreshold { get; init; } = 32;
 
     /// <summary>剪贴板兜底后是否还原原内容。</summary>
     public bool RestoreClipboard { get; init; } = true;

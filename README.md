@@ -26,11 +26,11 @@
 | 设计文档 v0.1 | ✅ |
 | `VScan.Core` GS1/UDI 解析 | ✅ 34 条 AI 表、三级保真、28 个测试 |
 | `VScan.Protocol` 协议 v1 | ✅ 信封/载荷/校验/映射，9 个测试 |
-| `VScan.Server` + `VScan.Client` 传输 | ✅ WS 握手、回执、幂等、离线队列、重连，4 个集成测试 |
+| `VScan.Server` + `VScan.Client` 传输 | ✅ WS 握手、回执、幂等、离线队列、重连；配对与 UDP 发现 |
 | `VScan.Injection` 键盘注入 | ✅ Unicode + 剪贴板路径通过 S4 自检；扫描码路径受输入法干扰，已降级 |
-| TLS + 二维码配对 + UDP 发现 | ⚠️ 配对（6 位码、单次、5 分钟）与 UDP 发现已实现；TLS 代码就绪但本机无法握手（见 04-T2） |
-| PC 端托盘应用（接线注入） | ⬜ |
-| Avalonia 手机端 + 相机 | ⬜ |
+| TLS + 配对 + UDP 发现 | ⚠️ 配对（6 位码、单次、5 分钟）与 UDP 发现已实现；TLS 代码就绪但本机无法握手（见 04-T2） |
+| PC 端托盘应用（接线注入） | ✅ 基础版：托盘、配对码、历史、暂停、结尾键；S5 通过（P95 238ms，04-S5） |
+| Avalonia 手机端 + 相机 | ⬜（VS 2026 的 Android SDK/JDK 路径已确认：`C:\Program Files (x86)\Android\android-sdk`、`C:\Program Files\Android\openjdk\jdk-21.0.8`） |
 
 ## 核心链路
 

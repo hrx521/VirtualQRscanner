@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>VScan.Spike.Pipeline</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VScan.Client\VScan.Client.csproj" />
+    <ProjectReference Include="..\VScan.Server\VScan.Server.csproj" />
+    <ProjectReference Include="..\VScan.Injection\VScan.Injection.csproj" />
+    <ProjectReference Include="..\VScan.Protocol\VScan.Protocol.csproj" />
+  </ItemGroup>
+
+</Project>
