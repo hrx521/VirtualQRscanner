@@ -31,9 +31,9 @@
 | 配对 / 白名单 / 配对二维码 / UDP 发现 | ⚠️ 6 位配对码、设备白名单 DPAPI 持久化、PC 配对二维码显示、手机扫码配对、手机 UDP 搜索 PC、发现返回源地址均已实现；桌面重启与真机验收待做（见 04-T4/T5/A5） |
 | TLS | ⚠️ 证书持久化（DPAPI PFX）、wss、证书 DER 指纹校验、明文回退均已实现；临时持久化 store 证书下 Kestrel+ScanClient 已握手成功（ping 2.1ms），且错误/缺失指纹被拒绝；但当前沙箱 .NET 进程无法生成/导入持久化私钥，2 个握手测试仍 Skip，待正常 Windows 会话与真机复验（见 04-T6） |
 | 历史持久化 | ⚠️ PC/手机 JSON（各保留 200 条）已实现，探针验证往返/损坏文件；实际跨重启加载待验证（见 04-A6） |
-| ZXing.Net 兜底 | ⚠️ ML Kit 无候选时每 2 次失败跑 Y 平面 ZXing；桌面 14 张样码实验未增加可注入 UDI 覆盖；真机待验（见 04-A7） |
+| ZXing.Net 兜底 | ⚠️ 已接入（ML Kit 无候选时每 2 次失败跑 Y 平面 ZXing）；0.1.13 发现 ZXing.Net 与 assembly store 组合会在启动阶段崩溃，已关闭 store 规避（APK 约 301MB）；桌面 14 张样码实验未增加可注入 UDI 覆盖；真机双引擎行为待验（见 04-A7、A8） |
 | PC 端托盘应用（接线注入） | ✅ 基础版：托盘、配对码、历史、暂停、结尾键；S5 通过（P95 238ms，04-S5）；M2 新增二维码配对/TLS 回退状态/历史持久化，待重启复验 |
-| Avalonia 手机端 + 相机 | ✅ Redmi K50 M1 真机验证：连接/配对/扫码/PC 注入通过；相机复测 006（反色）、008（中心 ROI）、007（正常回归）通过；14 张样码整图基准正常 6/14、加兜底 9/14 可注入。M2 新增手电、点击对焦、连续扫码、扫码配对、历史持久化、ZXing 兜底、UDP 搜索与 TLS 指纹（0.1.12），待真机验收 |
+| Avalonia 手机端 + 相机 | ⚠️ Redmi K50 M1 真机验证：连接/配对/扫码/PC 注入通过；相机复测 006（反色）、008（中心 ROI）、007（正常回归）通过；14 张样码整图基准正常 6/14、加兜底 9/14 可注入。M2 新增手电、点击对焦、连续扫码、扫码配对、历史持久化、ZXing 兜底、UDP 搜索与 TLS 指纹（0.1.13）；已修复 0.1.12 的启动崩溃与 ML Kit 关停竞态（后者待相机复验）；配对/重启等真机验收仍待完成 |
 | 设备端样码基准（Debug-only） | ✅ `DebugBenchActivity` + `FramePreprocessor`；方法与结果见 [04-实测记录](docs/04-实测记录.md) A3 |
 
 ## 核心链路
@@ -77,8 +77,9 @@ $env:ANDROID_HOME = 'C:\Program Files (x86)\Android\android-sdk'
 $env:JAVA_HOME    = 'C:\Program Files\Android\openjdk\jdk-21.0.8'
 dotnet build src/VScan.Phone.Android -c Debug
 
-# 项目已固定 EmbedAssembliesIntoApk=true / extractNativeLibs=false，产出可直接安装的自包含 APK。
-# 自包含调试包约 265MB；安装前建议先卸载旧的 Fast Deployment 版。
+# 项目固定 EmbedAssembliesIntoApk=true / AndroidUseAssemblyStore=false / extractNativeLibs=false，
+# 产出可直接安装的自包含 APK。关闭 assembly store 是为了规避 ZXing.Net 引入的启动崩溃（见 04-A8）；
+# 代价是自包含调试包约 301MB（assembly store 版本约 279MB）。安装前建议先卸载旧的 Fast Deployment 版。
 adb uninstall com.vscan.phone
 adb install src/VScan.Phone.Android/bin/Debug/net10.0-android/com.vscan.phone-Signed.apk
 ```
@@ -88,7 +89,7 @@ APK 目前为 debug 签名，首次使用请手动授予相机权限。修改 An
 `dotnet clean` 或删除 `obj/bin` 再构建，避免复用旧的 fast-deploy 产物。
 Debug 构建还包含一个只用于真机调试的 `DebugBenchActivity`（读取 App 外部文件目录
 `files/bench/` 下的样码图并生成 `bench-report.{json,txt}`），Release 构建不包含它。
-详细验证记录与未验证项见 [04-实测记录](docs/04-实测记录.md) A1、A2、A3 节。
+详细验证记录与未验证项见 [04-实测记录](docs/04-实测记录.md) A1–A8、T5、T6 节。
 
 > 本机若无法访问 nuget.org，在仓库根放置 `NuGet.Config` 指向本机缓存
 > （`fallbackPackageFolders`）。该文件已加入 `.gitignore`，因人而异。
