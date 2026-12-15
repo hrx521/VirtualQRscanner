@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -26,6 +27,9 @@ public partial class MainWindow : Window
         _host = host;
         InitializeComponent();
         DataContext = _host;
+
+        // 新扫码总是在索引 0 插入；若继续保留旧选中项，它会在列表里越滑越靠下。
+        _host.History.CollectionChanged += OnHistoryCollectionChanged;
 
         PauseCheck.IsCheckedChanged += (_, _) => _host.Paused = PauseCheck.IsChecked == true;
         InjectNonUdiCheck.IsChecked = _host.InjectNonUdi;
@@ -85,6 +89,29 @@ public partial class MainWindow : Window
     private void OnNewPairClick(object? sender, RoutedEventArgs e)
     {
         RefreshToken();
+    }
+
+    private void OnHistoryCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action != NotifyCollectionChangedAction.Add || e.NewStartingIndex != 0)
+        {
+            return;
+        }
+
+        // 等 ListBox 处理完本次集合变更并完成布局后再选中/滚到最新行。
+        Dispatcher.UIThread.Post(SelectNewestHistory, DispatcherPriority.Background);
+    }
+
+    private void SelectNewestHistory()
+    {
+        if (_host.History.Count == 0)
+        {
+            return;
+        }
+
+        ScanHistoryItem newest = _host.History[0];
+        HistoryList.SelectedItem = newest;
+        HistoryList.ScrollIntoView(newest);
     }
 
     private async void OnCopyHistoryClicked(object? sender, RoutedEventArgs e)
