@@ -69,6 +69,27 @@ public sealed class PhoneHistoryItem
     /// <summary>本次扫码的完整协议模型；新记录会持久化，旧记录可能为 null。</summary>
     public ScanBody? Body { get; }
 
+    /// <summary>
+    /// 复制到系统剪贴板的内容：优先 GS1 规范串，否则用解码原文，旧记录退回标题。
+    /// </summary>
+    public string CopyText
+    {
+        get
+        {
+            if (Body is null)
+            {
+                return Title;
+            }
+
+            if (!string.IsNullOrWhiteSpace(Body.Gs1?.Canonical))
+            {
+                return Body.Gs1!.Canonical;
+            }
+
+            return string.IsNullOrEmpty(Body.Text) ? Title : Body.Text;
+        }
+    }
+
     private static string BuildDetail(ScanBody body)
     {
         DateTimeOffset time = DateTimeOffset.FromUnixTimeMilliseconds(body.ScannedAt).ToLocalTime();

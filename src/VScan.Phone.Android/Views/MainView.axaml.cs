@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using VScan.Client;
@@ -20,6 +23,13 @@ public partial class MainView : UserControl
     private string? _lastHistoryScanId;
     private string? _localStatus;
     private DateTime _localStatusUntil;
+    private TopLevel? _topLevel;
+    private PhoneHistoryItem? _detailItem;
+    private IPointer? _swipePointer;
+    private Point _swipeStart;
+    private bool _swipeFromLeft;
+    private bool _swipeTracking;
+    private DateTime _lastEdgeSwipeCloseAt;
 
     public MainView()
         : this(PhoneServices.Session)
@@ -39,11 +49,17 @@ public partial class MainView : UserControl
         SendToPcCheck.IsCheckedChanged += (_, _) => OnSendToPcChanged();
         DeviceText.Text = $"本机：{_session.DeviceName} · {ShortId(_session.DeviceId)}";
 
+        // 根级隧道监听，使“从屏幕边缘向内滑”不被详情内容或滚动条吞掉。
+        AddHandler(InputElement.PointerPressedEvent, OnRootPointerPressed, RoutingStrategies.Tunnel, true);
+        AddHandler(InputElement.PointerMovedEvent, OnRootPointerMoved, RoutingStrategies.Tunnel, true);
+        AddHandler(InputElement.PointerReleasedEvent, OnRootPointerReleased, RoutingStrategies.Tunnel, true);
+
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _timer.Tick += (_, _) => RefreshState();
 
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        ApplySendModeVisibility();
     }
 
     private async void OnConnectClicked(object? sender, RoutedEventArgs e)
@@ -98,9 +114,10 @@ public partial class MainView : UserControl
         _session.SendToPc = SendToPcCheck.IsChecked == true;
         if (_session.SendToPc && !_session.CanScan)
         {
-            SetLocalStatus("发送到 PC 已开启：请先连接 PC 并完成配对", 6);
+            SetLocalStatus("扫码时自动发送到PC端已开启：请先连接 PC 并完成配对", 6);
         }
 
+        ApplySendModeVisibility();
         RefreshState();
     }
 
@@ -112,9 +129,51 @@ public partial class MainView : UserControl
         }
     }
 
+    private async void OnHistoryCopyClicked(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is PhoneHistoryItem item)
+        {
+            await CopyTextAsync(item.CopyText);
+        }
+    }
+
+    private void OnHistoryDeleteClicked(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is PhoneHistoryItem item)
+        {
+            _session.RemoveHistory(item.ScanId);
+        }
+    }
+
+    private void OnClearAllHistoryClicked(object? sender, RoutedEventArgs e)
+    {
+        _session.ClearHistory();
+    }
+
     private void OnCloseDetailClicked(object? sender, RoutedEventArgs e)
     {
-        DetailOverlay.IsVisible = false;
+        CloseDetail();
+    }
+
+    private async void OnDetailCopyClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_detailItem is not null)
+        {
+            await CopyTextAsync(_detailItem.CopyText);
+        }
+    }
+
+    private void OnDetailDeleteClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_detailItem is null)
+        {
+            return;
+        }
+
+        if (_session.RemoveHistory(_detailItem.ScanId))
+        {
+            CloseDetail();
+        }
     }
 
     private void OnPairingScanClicked(object? sender, RoutedEventArgs e)
@@ -232,6 +291,12 @@ public partial class MainView : UserControl
             _subscribed = true;
         }
 
+        _topLevel = TopLevel.GetTopLevel(this);
+        if (_topLevel is not null)
+        {
+            _topLevel.BackRequested += OnBackRequested;
+        }
+
         _timer.Start();
         RefreshState();
         RefreshHistory();
@@ -249,6 +314,12 @@ public partial class MainView : UserControl
         }
 
         _timer.Stop();
+
+        if (_topLevel is not null)
+        {
+            _topLevel.BackRequested -= OnBackRequested;
+            _topLevel = null;
+        }
     }
 
     private void OnStateChanged() =>
@@ -294,12 +365,18 @@ public partial class MainView : UserControl
         ScanButton.IsEnabled = _session.CanScan;
         SendModeHint.Text = _session.SendToPc
             ? "开启后需要连接 PC 并完成配对，扫码结果自动发送并注入当前前台窗口。"
-            : "关闭时仅在本机扫码、解析并记录。";
+            : "关闭时仅在本机扫码、解析并记录，解析结果在下方列表显示。";
         ScanHint.Text = !_session.SendToPc
             ? "当前仅本机：扫码结果在本机解析展示并记录，不发送到 PC。"
             : _session.CanScan
                 ? "点击扫码，结果自动发送到 PC 当前前台输入框。"
-                : "发送到 PC 已开启：请先连接 PC 并完成配对，然后才能扫码。";
+                : "扫码时自动发送到PC端已开启：请先连接 PC 并完成配对，然后才能扫码。";
+    }
+
+    private void ApplySendModeVisibility()
+    {
+        ConnectionCard.IsVisible = _session.SendToPc;
+        ParsedResultCard.IsVisible = !_session.SendToPc;
     }
 
     private void RefreshHistory()
@@ -308,7 +385,12 @@ public partial class MainView : UserControl
         PhoneHistoryItem? latest = history.Count > 0 ? history[0] : null;
         bool newScan = latest is not null && !string.Equals(latest.ScanId, _lastHistoryScanId, StringComparison.Ordinal);
         HistoryItems.ItemsSource = history.Take(50).ToList();
+        ParsedListBox.ItemsSource = history;
+        ParsedListBox.SelectedIndex = -1;
+        ParsedCountText.Text = $"{history.Count} 条";
+        ParsedEmptyText.IsVisible = history.Count == 0;
         EmptyHistoryText.IsVisible = history.Count == 0;
+        ClearAllHistoryButton.IsEnabled = history.Count > 0;
 
         if (_historySnapshotReady
             && newScan
@@ -324,9 +406,107 @@ public partial class MainView : UserControl
 
     private void ShowDetail(PhoneHistoryItem item)
     {
+        _detailItem = item;
         DetailTitle.Text = item.Title;
         DetailText.Text = BuildDetailText(item);
         DetailOverlay.IsVisible = true;
+    }
+
+    private void CloseDetail()
+    {
+        DetailOverlay.IsVisible = false;
+        _detailItem = null;
+        _swipeTracking = false;
+        _swipePointer = null;
+    }
+
+    private async Task CopyTextAsync(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        try
+        {
+            if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+            {
+                await clipboard.SetTextAsync(text);
+            }
+        }
+        catch (Exception exception)
+        {
+            SetLocalStatus("复制失败：" + exception.Message, 6);
+        }
+    }
+
+    private void OnBackRequested(object? sender, RoutedEventArgs e)
+    {
+        if (DetailOverlay.IsVisible)
+        {
+            CloseDetail();
+            e.Handled = true;
+            return;
+        }
+
+        // 某些 Android 实现会在应用侧滑关闭后仍补发一次系统返回，避免把 Activity 一起关掉。
+        if (DateTime.UtcNow - _lastEdgeSwipeCloseAt < TimeSpan.FromMilliseconds(700))
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void OnRootPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        _swipeTracking = false;
+        if (!DetailOverlay.IsVisible)
+        {
+            return;
+        }
+
+        Point position = e.GetPosition(this);
+        const double edgeWidth = 24;
+        bool fromLeft = position.X <= edgeWidth;
+        bool fromRight = position.X >= Bounds.Width - edgeWidth;
+        if (!fromLeft && !fromRight)
+        {
+            return;
+        }
+
+        _swipeTracking = true;
+        _swipeFromLeft = fromLeft;
+        _swipeStart = position;
+        _swipePointer = e.Pointer;
+    }
+
+    private void OnRootPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_swipeTracking || !DetailOverlay.IsVisible || !ReferenceEquals(e.Pointer, _swipePointer))
+        {
+            return;
+        }
+
+        Point position = e.GetPosition(this);
+        double dx = position.X - _swipeStart.X;
+        double dy = position.Y - _swipeStart.Y;
+        bool inward = _swipeFromLeft ? dx > 0 : dx < 0;
+        if (inward && Math.Abs(dx) >= 64 && Math.Abs(dx) > Math.Abs(dy) * 1.5)
+        {
+            _swipeTracking = false;
+            _swipePointer = null;
+            _lastEdgeSwipeCloseAt = DateTime.UtcNow;
+            CloseDetail();
+            e.Handled = true;
+        }
+    }
+
+    private void OnRootPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (ReferenceEquals(e.Pointer, _swipePointer))
+        {
+            _swipeTracking = false;
+            _swipePointer = null;
+        }
     }
 
     private static string BuildDetailText(PhoneHistoryItem item)

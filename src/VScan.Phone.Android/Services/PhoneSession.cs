@@ -168,6 +168,52 @@ public sealed class PhoneSession
         }
     }
 
+    /// <summary>删除单条历史并立即持久化；返回是否删除了记录。</summary>
+    public bool RemoveHistory(string scanId)
+    {
+        if (string.IsNullOrEmpty(scanId))
+        {
+            return false;
+        }
+
+        bool removed;
+        lock (_gate)
+        {
+            removed = _history.RemoveAll(item => string.Equals(item.ScanId, scanId, StringComparison.Ordinal)) > 0;
+            if (removed)
+            {
+                SaveHistoryLocked();
+            }
+        }
+
+        if (removed)
+        {
+            HistoryChanged?.Invoke();
+        }
+
+        return removed;
+    }
+
+    /// <summary>清空全部历史并立即持久化。</summary>
+    public int ClearHistory()
+    {
+        int removed;
+        lock (_gate)
+        {
+            removed = _history.Count;
+            if (removed == 0)
+            {
+                return 0;
+            }
+
+            _history.Clear();
+            SaveHistoryLocked();
+        }
+
+        HistoryChanged?.Invoke();
+        return removed;
+    }
+
     public Task ConnectAsync(string host, int port) => ConnectAsync(host, port, _fingerprint);
 
     public async Task ConnectAsync(string host, int port, string? fingerprint)
