@@ -11,6 +11,8 @@
     <ApplicationVersion>14</ApplicationVersion>
     <ApplicationDisplayVersion>0.1.13</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- 面向真机分发，只打 arm64-v8a（Redmi K50 为 arm64）；去掉 x86_64 模拟器包以减半 native 体积。 -->
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <!--
       调试构建默认走 Fast Deployment（程序集不嵌入 APK，由 IDE 额外推到设备）。
       本项目要产出可直接 adb install 的自包含 APK，所以始终把程序集打进 APK。
@@ -28,6 +30,8 @@
     <AndroidUseAssemblyStore>false</AndroidUseAssemblyStore>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
     <AndroidUseDefaultAotProfile>false</AndroidUseDefaultAotProfile>
+    <!-- Release 关闭 full AOT 以减重：arm64 AOT 版约 71.6MB，无 AOT 版约 40.4MB（实测）。 -->
+    <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">false</RunAOTCompilation>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <!-- AndroidX 绑定会把不少 CameraX 公开 API 标成 XAOBS001（“Google 内部 API”）。 -->
     <NoWarn>$(NoWarn);XAOBS001</NoWarn>
