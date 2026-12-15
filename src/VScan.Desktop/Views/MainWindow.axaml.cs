@@ -1,6 +1,8 @@
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using VScan.Desktop.Models;
 using VScan.Desktop.Services;
 using VScan.Protocol;
 using VScan.Server;
@@ -85,6 +87,46 @@ public partial class MainWindow : Window
         RefreshToken();
     }
 
+    private async void OnCopyHistoryClicked(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is not ScanHistoryItem item
+            || string.IsNullOrEmpty(item.Canonical))
+        {
+            return;
+        }
+
+        try
+        {
+            if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+            {
+                await clipboard.SetTextAsync(item.Canonical);
+            }
+        }
+        catch (Exception exception)
+        {
+            StatusText.Text = "复制失败：" + exception.Message;
+        }
+    }
+
+    private void OnDeleteHistoryClicked(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is not ScanHistoryItem item)
+        {
+            return;
+        }
+
+        if (_host.RemoveHistory(item))
+        {
+            RefreshStatus();
+        }
+    }
+
+    private void OnClearAllHistoryClicked(object? sender, RoutedEventArgs e)
+    {
+        _host.ClearHistory();
+        RefreshStatus();
+    }
+
     private void RefreshToken()
     {
         _token = _host.CreatePairingToken();
@@ -154,5 +196,8 @@ public partial class MainWindow : Window
             string scheme = _host.Server.Scheme == "wss" ? "WSS" : "WS";
             StatusText.Text = $"服务运行中 · {scheme} 端口 {_host.Server.Port} · 已连接 {sessions.Count} 台设备";
         }
+
+        HistoryCountText.Text = $"共 {_host.History.Count} 条";
+        ClearAllHistoryButton.IsEnabled = _host.History.Count > 0;
     }
 }

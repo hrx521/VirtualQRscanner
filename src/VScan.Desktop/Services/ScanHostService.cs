@@ -85,6 +85,31 @@ public sealed class ScanHostService : IAsyncDisposable
 
     public IReadOnlyCollection<DeviceSession> Sessions => _server.Sessions;
 
+    /// <summary>删除单条历史并立即持久化；由 UI 线程调用。</summary>
+    public bool RemoveHistory(ScanHistoryItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (!History.Remove(item))
+        {
+            return false;
+        }
+
+        _historyStore?.Save(History);
+        return true;
+    }
+
+    /// <summary>清空全部历史并立即持久化；由 UI 线程调用。</summary>
+    public void ClearHistory()
+    {
+        if (History.Count == 0)
+        {
+            return;
+        }
+
+        History.Clear();
+        _historyStore?.Save(History);
+    }
+
     public Task StartAsync() => _server.StartAsync();
 
     public PairToken CreatePairingToken() => _server.Pairing.CreateToken();
