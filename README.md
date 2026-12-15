@@ -9,7 +9,7 @@
 
 > **English TL;DR** — VScan turns an Android phone into a virtual barcode scanner. It decodes and parses GS1/UDI codes locally, and can forward results over a paired, TLS-secured LAN connection to a Windows PC that types them into the current foreground input field. No drivers, COM/HID emulation, or target-application changes. The detailed docs are currently in Chinese.
 
-当前状态：Android 端与 Windows PC 端均已可用，并在 Redmi K50（Android 14 / HyperOS）与 Windows 上做过真机验证；iOS 与 BLE 传输尚未实现。当前 Android Release 构建为 **39,960,335 字节（arm64-v8a、无 full AOT）**，版本 `0.1.13 / versionCode 14`，默认使用 debug 签名。
+当前状态：Android 端与 Windows PC 端均已可用，并在 Redmi K50（Android 14 / HyperOS）与 Windows 上做过真机验证；iOS 与 BLE 传输尚未实现。当前 Android Release 构建为 **39,960,335 字节（arm64-v8a、无 full AOT）**，版本 `0.1.13 / versionCode 14`，默认使用 debug 签名。预编译 Android APK 可从 [GitHub Releases](https://github.com/hrx521/VirtualQRscanner/releases) 下载（当前为预发布版）。
 
 <p align="center">
   <img src="docs/images/redmi-k50-0.1.13-no-listbox.png" alt="Android 端" width="260" />
@@ -119,6 +119,10 @@ Windows PC
 
 ## 快速开始
 
+### 直接下载（Android）
+
+如果不想自行构建，可在 [GitHub Releases](https://github.com/hrx521/VirtualQRscanner/releases) 下载 Android 预编译 APK。当前 `v0.1.13` 为 arm64-v8a、Android 8.0+ 的 debug 签名预发布版；首次扫码需授予相机权限。正式分发前仍建议使用自己的发布 keystore 重新签名。
+
 ### 环境要求
 
 | 项目 | 要求 |
@@ -167,7 +171,7 @@ adb install -r src/VScan.Phone.Android/bin/Release/net10.0-android/com.vscan.pho
 
 构建与发布说明：
 
-- 仓库不包含预构建的 APK 或 Windows 安装程序，请按上面的步骤从源码构建。
+- GitHub Releases 提供 Android 预编译 APK；Windows 端暂未提供预构建安装程序，请按上面的步骤从源码构建。
 - 当前仓库的 Release APK 约 **39.96 MB**（`39,960,335` 字节）；Debug 包约 154 MB 并包含仅用于调试的 `DebugBenchActivity`。
 - 项目关闭了 Android assembly store，以规避 ZXing.Net 在启动阶段的兼容问题；只打包 arm64-v8a，并在 Release 关闭 full AOT 以控制体积。
 - 仓库不包含正式发布密钥；未配置自己的 keystore 时使用 debug 签名。正式分发前请在 Android 项目中配置 `AndroidKeyStore`、递增版本号并重新签名。
