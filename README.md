@@ -31,10 +31,12 @@
 | 配对 / 白名单 / 配对二维码 / UDP 发现 | ⚠️ 已实现。0.1.13 复验：旧 PC 手动配对后手机 App 重启仍复用令牌；临时 WSS 实例配对后 PC 重启自动重连；扫码配对（用户已确认）；手机“搜索 PC”发现 PC；QR 载荷解码。默认 47100 正式实例已启动，手机保存端口已改为 47100 并于 14:03 连接成功（已连接 1 台设备；见 04-A9、A11） |
 | TLS | ⚠️ 应用级验证：临时 WSS 47200 实例 + 手机证书指纹 pin 连接成功，PC 重启后令牌复用重连；`tls.pfx`（DPAPI）与 `pairing.dat` 已在本机生成；2 个 TLS 单元测试仍因环境 Skip；默认 47100 实例已启动，TLS 指纹保持 `F1B3…`，手机已通过已存令牌连接（见 04-T6、A9、A11） |
 | 历史持久化 | ⚠️ 手机真实相机二维码 + 强杀重启后仍显示；PC 历史（探针行与 13:24 在线扫码行）重启后仍显示，13:24 行返回回执（非 UDI）。已知限制：离线扫码在客户端被手动重连/扫码配对替换后不补发（见 04-A6、A9） |
-| ZXing.Net 兜底 | ⚠️ 已接入（ML Kit 无候选时每 2 次失败跑 Y 平面 ZXing）；0.1.13 可正常启动（关闭 assembly store，APK 约 301MB）；桌面 8 模式实验和设备端 4 pass 基准均未增加可注入 UDI 覆盖，设备端只解出 001/002 两个已被 ML Kit 覆盖的 UDI 与 006/007 非 UDI 候选；**相机取景/实际触发与耗时仍待实景复测**（见 04-A7、A8、A9、A10） |
+| ZXing.Net 兜底 | ⚠️ 已接入（ML Kit 无候选时每 2 次失败跑 Y 平面 ZXing）；0.1.13 可正常启动（关闭 assembly store；Release arm64 约 40.4MB，见 04-A14）；桌面 8 模式实验和设备端 4 pass 基准均未增加可注入 UDI 覆盖，设备端只解出 001/002 两个已被 ML Kit 覆盖的 UDI 与 006/007 非 UDI 候选；**相机取景/实际触发与耗时仍待实景复测**（见 04-A7、A8、A9、A10） |
 | PC 端托盘应用（接线注入） | ✅ 基础版：托盘、配对码、历史、暂停、结尾键；S5 通过（P95 238ms，04-S5）；M2 的 WSS/TLS、配对令牌持久化、二维码载荷与历史持久化在临时 47200 实例上复验；旧进程经用户授权提权清理后，默认 47100 正式实例已启动（直接 `VScan.exe` 被 Windows 应用控制拦截，改用 `dotnet VScan.dll`；见 04-A11） |
 | PC 非 UDI 注入策略 | ⚠️ 可配置文件（`%LOCALAPPDATA%\VScan\settings.json`）：`injectNonUdi` 默认 `true`，`nonUdiTextStrategy` 默认 `canonical`（可选 `raw`）；完整 UDI = GS1 保真 + DI + 至少一个 PI。主窗口有“注入非 UDI 码”复选框。默认注入和关闭跳过两条路径已端到端验证（见 04-A12） |
 | Avalonia 手机端 + 相机 | ⚠️ Redmi K50 M1 真机验证：连接/配对/扫码/PC 注入通过；相机复测 006（反色）、008（中心 ROI）、007（正常回归）通过；14 张样码整图基准正常 6/14、加兜底 9/14 可注入。0.1.13 验证主界面、手电、对焦反馈、连续模式 UI、ML Kit 生命周期修复、历史/配对持久化、UDP 搜索、扫码配对；在线手机扫码→PC 回执也已复验（非 UDI 码，回执 not-injectable）；ZXing 设备端亮度平面基准已通过（见 04-A10，相机取景触发未复测）；默认 47100 实例已启动，手机保存端口已改为 47100 并于 14:03 连接成功（见 04-A9、A10、A11）；仍待相机取景 ZXing 的实际触发复测 |
+| Android 本机优先 / 发送到 PC 端 | ⚠️ 已实现：默认本机模式（无 PC 也可扫码解析/展示/记录），顶部“发送到 PC 端”开关默认关；打开并连接授权后恢复自动发送/注入；存储完整 ScanBody，详情面板展示原文/GS1/UDI/AI/警告。离线序列化与构建通过；**真机 UI/扫码复验因 USB 断开待补**（见 04-A13） |
+| APK 体积 | ⚠️ 当前 Release arm64（无 AOT）40,410,806 字节；同配置 AOT 版 71,623,505 字节；Debug arm64 154,373,828 字节（旧双 ABI Debug 约 301MB）。只含 arm64-v8a；无 AOT 版仍待真机启动/扫码复验（见 04-A14） |
 | 设备端样码基准（Debug-only） | ✅ `DebugBenchActivity` + `FramePreprocessor` + ZXing 亮度平面基准；方法与结果见 [04-实测记录](docs/04-实测记录.md) A3/A10，报告在 `docs/bench/` |
 
 ## 核心链路
@@ -89,21 +91,27 @@ dotnet run --project src/VScan.Desktop -c Debug
 ```powershell
 $env:ANDROID_HOME = 'C:\Program Files (x86)\Android\android-sdk'
 $env:JAVA_HOME    = 'C:\Program Files\Android\openjdk\jdk-21.0.8'
+
+# 发布包（推荐，arm64-only，Release，无 full AOT）：约 40.4MB，不含 DebugBenchActivity
+dotnet publish src/VScan.Phone.Android -c Release -f net10.0-android
+adb install -r src/VScan.Phone.Android/bin/Release/net10.0-android/com.vscan.phone-Signed.apk
+
+# 调试包（含 DebugBenchActivity）：arm64-only，约 154MB
 dotnet build src/VScan.Phone.Android -c Debug
+adb install -r src/VScan.Phone.Android/bin/Debug/net10.0-android/com.vscan.phone-Signed.apk
 
 # 项目固定 EmbedAssembliesIntoApk=true / AndroidUseAssemblyStore=false / extractNativeLibs=false，
-# 产出可直接安装的自包含 APK。关闭 assembly store 是为了规避 ZXing.Net 引入的启动崩溃（见 04-A8）；
-# 代价是自包含调试包约 301MB（assembly store 版本约 279MB）。安装前建议先卸载旧的 Fast Deployment 版。
-adb uninstall com.vscan.phone
-adb install src/VScan.Phone.Android/bin/Debug/net10.0-android/com.vscan.phone-Signed.apk
+# 只打 arm64-v8a；Release 关闭 full AOT 以减重（AOT 版约 71.6MB，见 04-A14）。
+# 关闭 assembly store 是为了规避 ZXing.Net 引入的启动崩溃（见 04-A8）。
+# 旧的 Fast Deployment 空壳包需卸载；普通覆盖升级用上面的 install -r 即可。
 ```
 
 手机与 PC 需在**同一局域网**；手机输入 PC 的局域网 IP 与 PC 主窗口显示的 6 位配对码即可。
-APK 目前为 debug 签名，首次使用请手动授予相机权限。修改 Android 打包属性后要
+APK 使用 debug 签名（Release 发布包也一样），首次使用请手动授予相机权限。修改 Android 打包属性后要
 `dotnet clean` 或删除 `obj/bin` 再构建，避免复用旧的 fast-deploy 产物。
 Debug 构建还包含一个只用于真机调试的 `DebugBenchActivity`（读取 App 外部文件目录
 `files/bench/` 下的样码图并生成 `bench-report.{json,txt}`），Release 构建不包含它。
-详细验证记录与未验证项见 [04-实测记录](docs/04-实测记录.md) A1–A12、T5、T6 节。
+详细验证记录与未验证项见 [04-实测记录](docs/04-实测记录.md) A1–A14、T5、T6 节。
 
 > 本机若无法访问 nuget.org，在仓库根放置 `NuGet.Config` 指向本机缓存
 > （`fallbackPackageFolders`）。该文件已加入 `.gitignore`，因人而异。
