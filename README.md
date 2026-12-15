@@ -1,79 +1,227 @@
 # VScan · 虚拟扫码枪
 
-用 Android 手机的摄像头扫描条码/二维码（重点：GS1 与 UDI 码），可在手机上解析、展示和记录；需要时经 WiFi 发送到 Windows PC，由 PC 以"模拟键盘"的方式输入到**任何**接受键盘输入的前台输入框——对目标软件零改造。
+![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)
+![Avalonia](https://img.shields.io/badge/Avalonia-12.1-8B5CF6)
+![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Windows-1f6feb)
+[![License](https://img.shields.io/badge/license-MIT-3DA639)](LICENSE)
 
-| 项 | 取值 |
-|---|---|
-| 运行时 | .NET 10 (LTS) / C# 14 |
-| UI | Avalonia 12.1.x |
-| 首期范围 | Android 手机端 + Windows PC 端，局域网 WiFi |
-| 状态 | M1/M2 核心功能已在 Redmi K50 + Windows 验证；Release arm64 APK 39,960,335 字节（debug 签名）；手机默认本机扫码解析，可选发送到 PC；PC/Android 支持结果复制、单条/全部清除、Android 返回手势，PC 最新行自动选中。Android 12 行解析结果 ListBox 已按用户要求移除（见 [04-实测记录](docs/04-实测记录.md) A13–A17） |
+**把 Android 手机变成一把可用的“虚拟扫码枪”**：在手机上扫码、解析、查看并记录结果；需要时通过局域网发送到 Windows PC，由 PC 把结果作为键盘输入写入当前前台输入框——**不装驱动、不模拟 COM/USB HID、不修改目标软件**。
 
-## 文档
+> **English TL;DR** — VScan turns an Android phone into a virtual barcode scanner. It decodes and parses GS1/UDI codes locally, and can forward results over a paired, TLS-secured LAN connection to a Windows PC that types them into the current foreground input field. No drivers, COM/HID emulation, or target-application changes. The detailed docs are currently in Chinese.
 
-| 文档 | 内容 |
-|---|---|
-| [01-功能规划](docs/01-功能规划.md) | 定位、场景、带编号的功能需求、NFR、里程碑、风险、已确认决策 |
-| [02-架构与设计](docs/02-架构与设计.md) | 分层架构、领域模型、GS1 解析算法、手机/PC 详细设计、注入策略、M0 验证清单、ADR |
-| [03-通信协议](docs/03-通信协议与数据契约.md) | 消息信封、类型、状态机、幂等/离线补发、TLS 与配对、错误码 |
-| [04-实测记录](docs/04-实测记录.md) | 每项技术验证的环境、方法、结果与对设计的影响 |
-| [样码集](samples/README.md) | 真实 UDI 照片与清单的提交规范（解码验收用） |
+当前状态：Android 端与 Windows PC 端均已可用，并在 Redmi K50（Android 14 / HyperOS）与 Windows 上做过真机验证；iOS 与 BLE 传输尚未实现。当前 Android Release 构建为 **39,960,335 字节（arm64-v8a、无 full AOT）**，版本 `0.1.13 / versionCode 14`，默认使用 debug 签名。
 
-## 当前进度
+<p align="center">
+  <img src="docs/images/redmi-k50-0.1.13-no-listbox.png" alt="Android 端" width="260" />
+  <img src="docs/images/pc-newest-row-selected.png" alt="Windows PC 端" width="560" />
+</p>
+<p align="center"><sub>左：Android 端（默认本机模式） · 右：Windows PC 端（最新扫码自动选中） · 截图使用测试环境数据</sub></p>
 
-| 项 | 状态 |
-|---|---|
-| 设计文档 v0.1 | ✅ |
-| `VScan.Core` GS1/UDI 解析 | ✅ 34 条 AI 表、三级保真、44 个测试 |
-| `VScan.Protocol` 协议 v1 | ✅ 信封/载荷/校验/映射，29 个测试 |
-| `VScan.Server` + `VScan.Client` 传输 | ✅ WS 握手、回执、幂等、离线队列、重连；配对与 UDP 发现；Transport 20 个（18 通过、2 个 TLS Skip） |
-| `VScan.Injection` 键盘注入 | ✅ Unicode + 剪贴板路径通过 S4 自检；扫描码路径受输入法干扰，已降级 |
-| 配对 / 白名单 / 配对二维码 / UDP 发现 | ⚠️ 已实现。0.1.13 复验：旧 PC 手动配对后手机 App 重启仍复用令牌；临时 WSS 实例配对后 PC 重启自动重连；扫码配对（用户已确认）；手机“搜索 PC”发现 PC；QR 载荷解码。默认 47100 正式实例已启动，手机保存端口已改为 47100 并于 14:03 连接成功（已连接 1 台设备；见 04-A9、A11） |
-| TLS | ⚠️ 应用级验证：临时 WSS 47200 实例 + 手机证书指纹 pin 连接成功，PC 重启后令牌复用重连；`tls.pfx`（DPAPI）与 `pairing.dat` 已在本机生成；2 个 TLS 单元测试仍因环境 Skip；默认 47100 实例已启动，TLS 指纹保持 `F1B3…`，手机已通过已存令牌连接（见 04-T6、A9、A11） |
-| 历史持久化 | ⚠️ 手机真实相机二维码 + 强杀重启后仍显示；PC 历史（探针行与 13:24 在线扫码行）重启后仍显示，13:24 行返回回执（非 UDI）。已知限制：离线扫码在客户端被手动重连/扫码配对替换后不补发（见 04-A6、A9） |
-| ZXing.Net 兜底 | ⚠️ 已接入（ML Kit 无候选时每 2 次失败跑 Y 平面 ZXing）；0.1.13 可正常启动（关闭 assembly store；Release arm64 约 40.4MB，见 04-A14）；桌面 8 模式实验和设备端 4 pass 基准均未增加可注入 UDI 覆盖，设备端只解出 001/002 两个已被 ML Kit 覆盖的 UDI 与 006/007 非 UDI 候选；**相机取景/实际触发与耗时仍待实景复测**（见 04-A7、A8、A9、A10） |
-| PC 端托盘应用（接线注入） | ✅ 基础版：托盘、配对码、历史、暂停、结尾键；S5 通过（P95 238ms，04-S5）；M2 的 WSS/TLS、配对令牌持久化、二维码载荷与历史持久化在临时 47200 实例上复验；旧进程经用户授权提权清理后，默认 47100 正式实例已启动（直接 `VScan.exe` 被 Windows 应用控制拦截，改用 `dotnet VScan.dll`；见 04-A11） |
-| PC 非 UDI 注入策略 | ⚠️ 可配置文件（`%LOCALAPPDATA%\VScan\settings.json`）：`injectNonUdi` 默认 `true`，`nonUdiTextStrategy` 默认 `canonical`（可选 `raw`）；完整 UDI = GS1 保真 + DI + 至少一个 PI。主窗口有“注入非 UDI 码”复选框。默认注入和关闭跳过两条路径已端到端验证（见 04-A12） |
-| Avalonia 手机端 + 相机 | ⚠️ Redmi K50 M1 真机验证：连接/配对/扫码/PC 注入通过；相机复测 006（反色）、008（中心 ROI）、007（正常回归）通过；14 张样码整图基准正常 6/14、加兜底 9/14 可注入。0.1.13 验证主界面、手电、对焦反馈、连续模式 UI、ML Kit 生命周期修复、历史/配对持久化、UDP 搜索、扫码配对；在线手机扫码→PC 回执也已复验（非 UDI 码，回执 not-injectable）；ZXing 设备端亮度平面基准已通过（见 04-A10，相机取景触发未复测）；默认 47100 实例已启动，手机保存端口已改为 47100 并于 14:03 连接成功（见 04-A9、A10、A11）；仍待相机取景 ZXing 的实际触发复测 |
-| Android 本机优先 / 自动发送到 PC | ✅ 真机验证（Release arm64）：默认本机模式（无 PC 也可扫码解析/展示/记录）；顶部“扫码时自动发送到PC端”默认关，打开但未连接时禁扫，连接授权后扫 UDI 自动发送并收到注入回执；完整 ScanBody 跨重启保留，详情展示 UDI/GS1/原始字节。见 04-A13 |
-| 结果管理 / 返回手势 | ✅ PC 与 Android 均支持复制（系统剪贴板）、单条删除、全部清除；Android 详情页支持系统返回/左右边缘内滑关闭；PC 收到新扫码时自动选中并滚动到最新行。Android 解析结果 ListBox 已按用户要求移除，“连接 PC”卡片恢复常显（见 04-A15–A17） |
-| APK 体积 | ⚠️ 当前 Release arm64（无 AOT）39,960,335 字节；A14 测量时为 40,410,806 字节（移除解析列表后减小 450,471 字节）；同配置 AOT 版 71,623,505、Debug arm64 154,373,828（旧双 ABI Debug 约 301MB）为历史测量。只含 arm64-v8a；无 AOT Release 已真机启动/扫码验证，AOT 版本未安装对比；当前仍为 debug 签名/0.1.13(14)，对外分发前需 release 签名并递增版本（见 04-A14、A17） |
-| 设备端样码基准（Debug-only） | ✅ `DebugBenchActivity` + `FramePreprocessor` + ZXing 亮度平面基准；方法与结果见 [04-实测记录](docs/04-实测记录.md) A3/A10，报告在 `docs/bench/` |
+## 为什么是 VScan
 
-## 核心链路
+很多医疗、制造、仓储和实验室场景中的 Windows 业务系统，只把条码枪当成键盘输入设备：焦点在哪个输入框，扫码结果就输到哪里。它们通常没有扫码 SDK，也不允许为了扫码去改系统、装驱动或更换软件。
+
+VScan 的做法是：
+
+1. **手机负责采集与解析**：CameraX 取帧，ML Kit / ZXing 解码，再用 GS1/UDI 解析器理解条码内容。
+2. **默认只在本机工作**：手机不依赖 PC 也能扫码、解析、查看详情和保留历史。
+3. **需要时再发给 PC**：手动打开“扫码时自动发送到PC端”并连接、配对后，结果经局域网 WSS/TLS 送到 Windows。
+4. **PC 负责键盘注入**：PC 把结果通过 `SendInput` 输入当前前台输入框，失败或超长时回退到剪贴板，并返回回执。
+
+它特别适合：
+
+- 没有扫码枪接口、只接受键盘输入的 Windows 软件；
+- 需要识别 GS1 / UDI 并读取批号、序列号、有效期等结构化字段的场景；
+- 希望手机可脱离 PC 独立使用，或临时让多台手机接入的场景；
+- 希望在本地局域网或离线环境使用，而不是把扫码内容上传到云端的场景。
+
+它**不**做这些事：
+
+- 不模拟真实 HID/COM 扫码枪设备，也不提供串口/驱动级接口；
+- 不按进程名定位注入窗口，只把键盘事件发给当前前台焦点；
+- 不是医疗器械软件或法规合规工具，UDI 解析结果请按实际业务要求核对。
+
+## 核心能力
+
+### 扫码与解码
+
+- Android 端使用 **CameraX + bundled ML Kit Barcode Scanning**，支持常见一维码、QR Code、DataMatrix 等格式；ML Kit bundled 不依赖设备安装 GMS。
+- 多 pass 识别回退：正常整帧、反色整帧、中心 ROI 2× 放大、中心 ROI 反色；当 ML Kit 连续无候选时，按间隔使用 ZXing Y 平面兜底。
+- 手电、点击对焦、连续扫码（相机保持打开逐条处理）。
+- 解码结果保留原始字节（`RawHex`）、解码文本、引擎和耗时；PC 端会基于原始字节重新解析，不只信任手机端传来的解析结果。
+
+### GS1 / UDI 解析
+
+- 内置 34 条常用 GS1 AI 定义，支持固定/可变长度 AI、日期校验、GTIN 校验和 GS（0x1D）分隔符处理。
+- 解析保真度分为 `Exact`、`Reconstructed`、`Partial`、`Failed`；`Partial`/`Failed` 在手机端展示和警告，PC 端按非 UDI 策略处理。
+- UDI 结构包含 DI/GTIN、批号、序列号、生产日期、有效期、数量与体系；详情页同时展示解码文本、GS1 规范串、UDI 字段、AI 列表、警告和原始 Hex。
+- PC 端判定“完整 UDI”的条件是：GS1 保真度可注入（`Exact`/`Reconstructed`）、存在 DI（`01`），且批号、序列号、生产日期、有效期至少存在一项。数量（`30`）和其他 AI 不单独视为生产标识。
+
+### Android 本机模式
+
+- 默认关闭“扫码时自动发送到PC端”，此时不需要 PC、局域网或配对，扫码后只在本机处理。
+- 本机历史保存完整 `ScanBody`（最多 200 条）；单次本机扫码自动打开详情，连续扫码不自动弹出，可在历史中查看。
+- 历史卡片支持查看详情、复制、单条删除、全部清除；详情页展示完整解析结果，并支持复制内容、删除此条、关闭。
+- 详情页支持系统返回和屏幕左/右边缘向内滑动关闭，不必只点按钮。
+- 复制内容优先使用 GS1 规范串，否则使用解码原文；旧记录回退到标题。旧记录没有完整 Body 时仍可展示摘要。
+
+### Windows PC 端
+
+- Avalonia 桌面应用，关闭窗口后留在托盘（从托盘菜单退出）；首次启动自动在 47100 启动 WSS 服务端（TLS 不可用时降级并警告），并在 47101 响应 UDP 发现。
+- 主窗口显示 6 位配对码和配对二维码，支持生成新配对码；手机可手动输入或“扫码配对”。
+- 收到扫码后重新解析、按策略注入当前前台输入框，并回执：注入成功、失败、跳过都会进入 PC/手机历史。
+- 可暂停注入、选择结尾键（Enter / Tab / None）；历史区显示条数，支持复制、单条删除、全部清除。
+- 新扫码插入列表顶部时会自动选中并滚动到最新行；只改变选中项，不调用 `Focus()`，因此不会抢走 PC 当前前台焦点。
+- 没有完整 UDI 结构时默认仍可注入（可在主窗口关闭），非 UDI 文本来源可配置。
+
+### 结果管理与复制
+
+- **Android**：历史卡片和详情页均可复制扫码内容；支持单条删除与全部清除，立即写入应用私有历史文件。
+- **PC**：历史行支持复制和删除，标题栏支持全部清除，立即写入 `history.json`；PC 复制的是最终保存的规范串/注入文本。
+- 复制内容使用系统剪贴板，可直接粘贴到其他应用。
+- “全部清除”是立即执行，没有二次确认，操作前请确认目标历史。
+
+### 连接与配对
+
+- 6 位配对码，5 分钟有效、一次性使用；也可扫描 PC 上的配对二维码。
+- 传输使用 WebSocket JSON v1：`scan` 携带 `rawHex`、文本、GS1/UDI 结构和元数据，`scan_ack` 返回注入回执；消息与错误码见 [03-通信协议](docs/03-通信协议与数据契约.md)。
+- 手机可通过 UDP 广播“搜索 PC”，也可手动填写 IP、端口和 TLS 证书指纹。
+- 配对成功后保存设备令牌，PC 端保存设备白名单；后续连接不必重新输入配对码。
+- 默认使用 WSS/TLS 并固定证书指纹；证书/配对数据在 PC 上通过 DPAPI 保护，手机端保存在应用私有存储中。
+
+## 工作方式
 
 ```
-手机：CameraX 取帧 → ML Kit/ZXing 解码 → GS1 解析 → 本机详情/历史
-        │  （可选：“发送到 PC 端”开启后）WiFi / TLS / WebSocket
-PC  ：WS 服务端 → 去重 → 模板 → SendInput 注入前台焦点 → 回执
+Android
+  CameraX 取帧
+    └─ ML Kit（主）/ ZXing（兜底）解码
+         └─ VScan.Core：GS1 AI 解析 + UDI 结构化
+              ├─ 本机历史 / 详情 / 复制 / 清除
+              └─ 可选“扫码时自动发送到PC端”
+                       │ WSS + TLS（默认端口 47100）
+                       ▼
+Windows PC
+  VScan.Server 接收扫码
+    └─ 用 RawHex 重新解析，执行注入策略
+         └─ SendInput 注入当前前台焦点；必要时剪贴板回退
+              └─ 回执 + PC 历史
 ```
 
-设计要点：
+设计上的几个取舍：
 
-- **字节保真**：传输同时携带 `rawHex` / `rawBase64` / `text`，与扫码枪 VCP 输出语义一致，解析结果可两端重算比对。
-- **三级保真**：带 GS 分隔符 → 精确；丢失分隔符 → 回溯推断并标注；无解 → 只展示不注入。
-- **本机优先**：手机默认离线扫码、解析并记录，不依赖 PC；只有手动开启“发送到 PC 端”并完成连接/配对后才发送和注入。
-- **零安装负担**：不装驱动、不虚拟 COM/HID、不需要管理员权限；只做 Win32 `SendInput`，失败时剪贴板兜底。
-- **不抢焦点**：始终输入到前台窗口的当前焦点，与人工敲键盘完全一致。
+- **本机优先**：默认离线可用；只有手动开启自动发送并完成连接/配对后，扫码才依赖 PC。
+- **不抢焦点**：PC 端始终注入当前前台窗口，不搜索、不激活其他窗口；注入是否成功由回执记录。
+- **普通权限**：PC 端不需要安装驱动或注册系统服务，以普通用户运行即可；若目标应用以管理员身份运行，Windows UIPI 会要求 VScan 也使用相同权限。
+- **共享核心**：手机和 PC 共用 `VScan.Core` 解析模型与 `VScan.Protocol` 契约，PC 端根据 `RawHex` 重新计算解析结果，避免两端版本漂移。
+- **不模拟设备**：不安装驱动、不作 COM/USB HID 模拟；对只接受键盘输入的软件零改造，但不适用于要求特定扫码枪驱动的系统。
+- **本地优先的数据面**：项目代码不依赖云端识别或业务服务器；扫码内容只在手机与 PC 之间通过本地网络传输。
+- **不修改 Android 系统配置**：不要求 root、安装系统 CA、开启系统级 HID 或其他系统设置；只需要相机权限和本地网络权限。
 
-## 开发
+## 快速开始
+
+### 环境要求
+
+| 项目 | 要求 |
+|---|---|
+| .NET SDK | `10.0.404`（见 `global.json`，10.0.4xx 补丁带） |
+| Windows PC | Windows 10/11，用于运行 PC 端或构建整个解决方案 |
+| Android 构建 | .NET Android 工作负载、Android SDK Platform 36、JDK 21、Android platform-tools（adb） |
+| Android 设备 | Android 8.0+（API 26+）、arm64-v8a；首次扫码需授予相机权限 |
+| 网络 | PC 模式需手机与 PC 同一局域网，并允许防火墙 TCP `47100` / UDP `47101` |
+
+安装 Android 工作负载（如尚未安装）：
 
 ```powershell
-# 需要 .NET SDK 10.0.4xx（见 global.json）
-dotnet build VScan.slnx
-dotnet run --project tests/VScan.Core.Tests          # 单元测试（xUnit v3 进程内运行器）
+dotnet workload install android
+```
 
-# S4 注入自检：自动开窗、注入、回读比对、1.5s 后关闭
-dotnet run --project src/VScan.Spike.Injector -- unicode    # 或 clipboard / scancode
+### 构建并运行 Windows PC 端
 
-# 端到端演示：进程内起服务端 + 模拟手机发 3 条扫码
-dotnet run --project src/VScan.Simulator -- --self-host --count 3
+在 Windows 仓库根目录：
 
-# PC 托盘应用（启动后托盘/主窗口显示配对码；首次运行需允许 Windows 防火墙放行 47100/47101）
+```powershell
+dotnet build src/VScan.Desktop/VScan.Desktop.csproj -c Debug
 dotnet run --project src/VScan.Desktop -c Debug
 ```
 
-**PC 非 UDI 注入设置**：首次启动会创建 `%LOCALAPPDATA%\VScan\settings.json`：
+首次运行如出现 Windows 防火墙提示，请允许专用网络访问。主窗口会显示服务端口（默认 WSS）、配对码和二维码；关闭窗口后应用留在托盘，需从托盘菜单退出。完整解决方案可以用 `dotnet build VScan.slnx` 构建，但需要同时安装 Android 工作负载并在 Windows 上进行。
+
+### 构建并安装 Android 端
+
+先设置本机 Android SDK 与 JDK 21 路径，再构建、安装：
+
+```powershell
+$env:ANDROID_HOME = "<Android SDK 路径>"
+$env:JAVA_HOME    = "<JDK 21 路径>"
+
+dotnet build src/VScan.Phone.Android -c Debug -f net10.0-android
+adb install -r src/VScan.Phone.Android/bin/Debug/net10.0-android/com.vscan.phone-Signed.apk
+```
+
+发布构建（当前配置为仅 `arm64-v8a`、Release 关闭 full AOT）：
+
+```powershell
+dotnet publish src/VScan.Phone.Android -c Release -f net10.0-android
+adb install -r src/VScan.Phone.Android/bin/Release/net10.0-android/com.vscan.phone-Signed.apk
+```
+
+构建与发布说明：
+
+- 仓库不包含预构建的 APK 或 Windows 安装程序，请按上面的步骤从源码构建。
+- 当前仓库的 Release APK 约 **39.96 MB**（`39,960,335` 字节）；Debug 包约 154 MB 并包含仅用于调试的 `DebugBenchActivity`。
+- 项目关闭了 Android assembly store，以规避 ZXing.Net 在启动阶段的兼容问题；只打包 arm64-v8a，并在 Release 关闭 full AOT 以控制体积。
+- 仓库不包含正式发布密钥；未配置自己的 keystore 时使用 debug 签名。正式分发前请在 Android 项目中配置 `AndroidKeyStore`、递增版本号并重新签名。
+- 当前版本号为 `0.1.13`，`versionCode` 为 `14`。  
+- Debug 构建中的 `DebugBenchActivity` 用于读取应用外部文件目录 `files/bench/` 下的样码图并生成基准报告；Release 不包含它。
+
+### 运行自动化测试
+
+三个测试项目都以 .NET 可执行进程运行（xUnit v3），从仓库根目录执行：
+
+```powershell
+dotnet run --project tests/VScan.Core.Tests
+dotnet run --project tests/VScan.Protocol.Tests
+dotnet run --project tests/VScan.Transport.Tests
+```
+
+`VScan.Transport.Tests` 中与本机 TLS 证书环境相关的少量用例在部分环境可能显示为 skipped，其余用例会直接执行。更完整的测试方法、环境和结果见 [04-实测记录](docs/04-实测记录.md)。
+
+## 使用指南
+
+### 仅本机扫码（默认）
+
+1. 安装 APK 并首次授予相机权限。
+2. 保持“扫码时自动发送到PC端”关闭（默认关闭）。
+3. 点击“扫码”；需要连续采集时勾选“连续扫码”。
+4. 单次本机扫码会自动打开详情；也可在“最近扫码”中查看、复制、删除或全部清除。
+
+仅本机模式不需要 PC、局域网或配对；连接 PC 的表单仍然可见，但不会发送扫码结果。
+
+### 发送到 Windows PC
+
+1. 启动 Windows PC 端，确认主窗口显示配对码；允许 TCP `47100` 和 UDP `47101` 通过防火墙。
+2. 在手机上打开“扫码时自动发送到PC端”。该开关不会自动建立连接，仍需手动连接/配对。
+3. 输入 PC 的局域网地址和端口，或点击“搜索 PC”；然后点击“连接”。
+4. 输入 6 位配对码并点击“配对”，或点击“扫码配对”扫描 PC 窗口中的配对二维码。
+5. 状态显示“已连接，已授权”后，回到 PC 目标输入框并保持其为前台窗口，然后在手机上点击“扫码”。
+6. 结果通过 WSS 发给 PC，由 PC 注入前台输入框；手机历史会显示“已注入键盘 → 目标进程”等回执，PC 端也会记录来源、去向和注入结果。
+
+未连接、未授权或开关打开但连接断开时，手机端扫码按钮会被禁用，避免误以为结果已发送。连接断开后可用已保存的设备令牌重新连接。
+
+### 配对二维码
+
+PC 端“生成新配对码”会生成：
+
+- 一个 5 分钟有效的 6 位一次性配对码；
+- 一个包含局域网地址、端口、配对码、PC 名称和 TLS 指纹（启用 TLS 时）的二维码。
+
+手机端“扫码配对”只接受 `vscan://pair` 载荷；“搜索 PC”通过 UDP 发现同一局域网内的 PC，自动填入地址、端口和 TLS 指纹。
+
+## 配置
+
+### PC 注入设置
+
+PC 端首次启动时会创建 `%LOCALAPPDATA%\VScan\settings.json`：
 
 ```json
 {
@@ -82,40 +230,114 @@ dotnet run --project src/VScan.Desktop -c Debug
 }
 ```
 
-- `injectNonUdi`：没有完整 UDI 结构时是否也注入（默认 `true`）；主窗口的“注入非 UDI 码”复选框切换后写回此项。
-- `nonUdiTextStrategy`：`canonical`（默认，优先 GS1 解析规范串，无规范串时回退解码原文）或 `raw`（解码原文）。
-- 手动修改文件后重启 PC 程序生效；细节和“完整 UDI”的定义见 04-A12。
+- `injectNonUdi`：没有完整 UDI 结构时是否注入，默认 `true`。主窗口“注入非 UDI 码”复选框会修改并写回这一项。
+- `nonUdiTextStrategy`：
+  - `canonical`（默认）：优先 GS1 规范串；没有规范串时回退解码原文；
+  - `raw`：解码原文。
+- 手动修改文件后需要重启 PC 程序生效。
 
-### Android 构建与安装
+UDI 注入规则：
 
-本机 SDK/JDK 由 VS2026 安装，未写入 PATH/环境变量；构建前显式指定（或自行设置同名环境变量）：
+- 完整 UDI 注入 GS1 规范串；
+- 非 UDI 或没有完整 UDI 结构的码按 `injectNonUdi` 决定是否注入；
+- 文本会去掉控制字符，CR/LF/Tab 替换为空格，空文本或超过 1024 字符会跳过；
+- 文本来源和跳过的实测见 [04-实测记录](docs/04-实测记录.md) 的 A12 节。
+
+### 数据位置与网络
+
+- PC 端数据默认位于 `%LOCALAPPDATA%\VScan`：包括设置、历史、DPAPI 保护的配对白名单和 TLS 证书文件。
+- Android 端历史和登录状态保存在应用私有目录/SharedPreferences，外部应用无法直接读取。
+- 默认端口：TCP `47100`（WSS）和 UDP `47101`（发现）；手机端端口可修改。
+- PC 端默认监听本机所有网络接口。请只在可信局域网使用，不要把端口直接暴露到公网。
+
+## 项目结构
+
+| 路径 | 说明 |
+|---|---|
+| `src/VScan.Core` | 无平台依赖的领域模型、GS1 解析、UDI 构建、注入策略 |
+| `src/VScan.Protocol` | WS JSON 消息、版本与序列化/校验、Core 模型映射 |
+| `src/VScan.Client` | WebSocket 客户端、UDP 发现、重连、离线队列 |
+| `src/VScan.Server` | WebSocket 服务端、设备会话、发现响应 |
+| `src/VScan.Injection` | Windows 键盘注入（SendInput/Unicode）与剪贴板回退 |
+| `src/VScan.Desktop` | Windows Avalonia 应用：托盘、配对二维码、历史、设置 |
+| `src/VScan.Phone.Android` | Android Avalonia 应用：CameraX/ML Kit/ZXing、配对、本机历史 |
+| `src/VScan.Simulator` | 控制台模拟手机，用于协议与端到端测试 |
+| `src/VScan.Spike.Injector` | 注入自检与键盘注入实验工具 |
+| `src/VScan.Spike.Pipeline` | 端到端注入/时延诊断（测试文本框 + 服务端 + 客户端） |
+| `tests/` | Core、Protocol、Transport 三个 xUnit v3 测试项目 |
+| `docs/` | 功能规划、架构与设计、通信协议、实测记录 |
+| `samples/` | UDI 样码清单与提交规范（原始样码图片默认不入库，见 [samples/README.md](samples/README.md)） |
+
+`VScan.Core` 不引用 UI 或平台库；桌面与 Android 端都通过 Core/Protocol 共用解析和协议模型。
+
+## 测试与诊断工具
+
+除自动化测试外，仓库还带了几条开发期验证工具：
 
 ```powershell
-$env:ANDROID_HOME = 'C:\Program Files (x86)\Android\android-sdk'
-$env:JAVA_HOME    = 'C:\Program Files\Android\openjdk\jdk-21.0.8'
+# 注入自检：自动打开测试文本框、注入并回读内容
+dotnet run --project src/VScan.Spike.Injector -- unicode
 
-# 发布包（推荐，arm64-only，Release，无 full AOT）：约 40.4MB，不含 DebugBenchActivity
-dotnet publish src/VScan.Phone.Android -c Release -f net10.0-android
-adb install -r src/VScan.Phone.Android/bin/Release/net10.0-android/com.vscan.phone-Signed.apk
-
-# 调试包（含 DebugBenchActivity）：arm64-only，约 154MB
-dotnet build src/VScan.Phone.Android -c Debug
-adb install -r src/VScan.Phone.Android/bin/Debug/net10.0-android/com.vscan.phone-Signed.apk
-
-# 项目固定 EmbedAssembliesIntoApk=true / AndroidUseAssemblyStore=false / extractNativeLibs=false，
-# 只打 arm64-v8a；Release 关闭 full AOT 以减重（AOT 版约 71.6MB，见 04-A14）。
-# 关闭 assembly store 是为了规避 ZXing.Net 引入的启动崩溃（见 04-A8）。
-# 旧的 Fast Deployment 空壳包需卸载；普通覆盖升级用上面的 install -r 即可。
+# 模拟手机向进程内自托管的 PC 服务端发送 3 条扫码
+dotnet run --project src/VScan.Simulator -- --self-host --count 3
 ```
 
-仅本机模式不需要 PC 或局域网。需要发送到 PC 时，手机与 PC 需在**同一局域网**；手动打开手机
-“发送到 PC 端”并输入 PC 的局域网 IP 与主窗口显示的 6 位配对码即可。
-APK 使用 debug 签名（Release 发布包也一样），首次使用请手动授予相机权限。当前 Release 仍是
-`0.1.13 / versionCode 14`；若对外分发，需要配置 release keystore 并递增版本号。修改 Android 打包属性后要
-`dotnet clean` 或删除 `obj/bin` 再构建，避免复用旧的 fast-deploy 产物。
-Debug 构建还包含一个只用于真机调试的 `DebugBenchActivity`（读取 App 外部文件目录
-`files/bench/` 下的样码图并生成 `bench-report.{json,txt}`），Release 构建不包含它。
-详细验证记录与未验证项见 [04-实测记录](docs/04-实测记录.md) A1–A17、T5、T6 节。
+设备端的 Debug 构建还提供 `DebugBenchActivity`：它会读取应用外部文件目录 `files/bench/` 下的样码图片进行基准测试，并输出报告；该 Activity 不进入 Release 构建。
 
-> 本机若无法访问 nuget.org，在仓库根放置 `NuGet.Config` 指向本机缓存
-> （`fallbackPackageFolders`）。该文件已加入 `.gitignore`，因人而异。
+已验证范围与验证记录见 [04-实测记录](docs/04-实测记录.md)，包括：
+
+- Redmi K50 真机上的扫码、解析、本机历史、配对、WSS/TLS 连接和 PC 模式扫码；
+- Windows 端的注入、历史、配对二维码、非 UDI 策略、复制/删除/清空和最新行选择；
+- APK 体积、启动、覆盖安装和历史保留情况。
+
+## 已知限制与路线图
+
+当前限制：
+
+- PC 端仅支持 Windows，手机端仅支持 Android；iOS 与 BLE 传输尚未实现。
+- PC 端注入依赖当前前台窗口和焦点。目标应用若以管理员权限运行，VScan 也需要相同完整性级别，否则 Windows UIPI 会阻止注入。
+- 项目不模拟 COM/USB HID 设备；要求扫码枪驱动或特定设备接口的软件无法直接使用。
+- TLS 证书/密钥初始化失败时，PC 端会以明文模式继续并给出警告；此时局域网内的扫码内容和配对信息不受加密保护。
+- “全部清除”立即生效，没有二次确认。
+- 手机端当前只支持相机取景扫码，不支持从相册选择图片。
+- 离线队列在手机端客户端被手动重连/替换时可能丢失待补发条目，这是一个已知实现限制。
+- 相机取景下 ZXing 兜底的实际触发与耗时仍在验证；bench 和整帧基准结果见文档。
+- 当前 APK 未包含正式发布签名；直接构建得到的是 debug 签名包。
+
+后续方向：
+
+- iOS 客户端；
+- BLE 传输；
+- 更多 UDI 编码体系（HIBC / ICCBBA / MA 等已预留）；
+- 可配置的输出模板与诊断/导出能力；
+- 更完整的兼容性测试、发布签名与 CI。
+
+## 贡献
+
+欢迎提交 Issue 和 Pull Request。
+
+提交代码前，建议：
+
+- 运行相关的 `tests/` 测试项目；
+- 解析器/协议变更同时更新对应测试与 `docs/` 中的设计/实测记录；
+- 保持 `VScan.Core` 不依赖 UI 或平台库；
+- 涉及扫码、注入或安全的改动，在说明中补充设备、系统、目标应用和输入法等验证条件；
+- 协议变更遵循现有版本与消息契约，避免破坏旧客户端。
+
+## 更多文档
+
+| 文档 | 内容 |
+|---|---|
+| [01-功能规划](docs/01-功能规划.md) | 定位、场景、功能需求、非功能需求、里程碑与风险 |
+| [02-架构与设计](docs/02-架构与设计.md) | 分层架构、领域模型、GS1/UDI 解析、手机/PC 详细设计与 ADR |
+| [03-通信协议与数据契约](docs/03-通信协议与数据契约.md) | 消息信封、扫描/回执、配对与发现、TLS、错误码 |
+| [04-实测记录](docs/04-实测记录.md) | 环境、方法、结果、未验证项与变更记录 |
+| [样码提交规范](samples/README.md) | UDI 样码图片与清单的提交规范 |
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE)。
+
+## 致谢
+
+感谢 .NET、Avalonia、AndroidX CameraX、Google ML Kit、ZXing.Net 和 xUnit 等开源项目；也感谢提供 UDI 样码用于解码验证的同事与项目。
