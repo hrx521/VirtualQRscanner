@@ -8,8 +8,8 @@
     <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
     <ApplicationId>com.vscan.phone</ApplicationId>
     <ApplicationTitle>VScan</ApplicationTitle>
-    <ApplicationVersion>13</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.12</ApplicationDisplayVersion>
+    <ApplicationVersion>14</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.13</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <!--
       调试构建默认走 Fast Deployment（程序集不嵌入 APK，由 IDE 额外推到设备）。
@@ -18,11 +18,14 @@
     -->
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
     <!--
-      调试版默认把每个程序集做成 lib/<abi>/lib_*.dll.so，extractNativeLibs=false 时全部要 STORED，
-      两个 ABI 会把 APK 撑到约 300MB。改用单个 assembly store（libassembly-store.so，本身也是 STORED），
-      仍然是自包含 APK，但体积和条目数明显减少。
+      曾经用 AndroidUseAssemblyStore=true 把程序集收进单个 libassembly-store.so 以减小 APK；
+      但加入 ZXing.Net 后，assembly store 版本会在 App.Initialize 之前触发 Mono 类型初始化
+      崩溃（Redmi K50 / Android 14 / .NET 10，2026-12-15 通过移除 ZXing 引用与关闭 store 对照
+      定位；clean build 仍复现）。现关闭 store，程序集按 lib/<abi>/lib_*.dll.so 单独打包，
+      extractNativeLibs=false 下全部 STORED；APK 约 301MB（比 store 版本大 ~22MB）但可启动。
+      待运行时/打包器问题查清后再评估恢复。
     -->
-    <AndroidUseAssemblyStore>true</AndroidUseAssemblyStore>
+    <AndroidUseAssemblyStore>false</AndroidUseAssemblyStore>
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
     <AndroidUseDefaultAotProfile>false</AndroidUseDefaultAotProfile>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
