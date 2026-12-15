@@ -23,7 +23,9 @@ namespace VScan.Phone;
 /// <summary>
 /// 仅 Debug 构建包含的设备端解码基准：
 /// 读取 files/bench/ 下的图片，走与相机相同的 ML Kit 映射 + Core 候选选择，
-/// 把每个文件的全部条码与最终选择写到 files/bench-report.json / .txt。
+/// 把每个文件的全部条码与最终选择写到 files/bench-report.json / .txt；随后用生产
+/// <see cref="ZxingBarcodeDecoder.TryDecodeLuminance"/> 对同一批图片做 ZXing 亮度平面基准，
+/// 写到 files/zxing-bench-report.json / .txt。
 /// 用 adb 启动：am start -n com.vscan.phone/&lt;生成的 Activity 名&gt;。
 /// </summary>
 [Activity(
@@ -109,8 +111,18 @@ public sealed class DebugBenchActivity : Activity
             await File.WriteAllTextAsync(Path.Combine(outputDir.AbsolutePath, "bench-report.txt"), reportText)
                 .ConfigureAwait(false);
 
-            UpdateStatus($"DONE：{results.Count} 张\n{Path.Combine(outputDir.AbsolutePath, "bench-report.txt")}");
-            Android.Util.Log.Info(Tag, $"DONE files={results.Count} report=bench-report.json");
+            UpdateStatus($"ML Kit 完成，ZXing 基准运行中：{files.Length} 张…");
+            ZxingBenchReport zxingReport = BuildZxingReport(files);
+            string zxingJson = JsonSerializer.Serialize(zxingReport, ReportJson);
+            string zxingText = BuildZxingSummary(zxingReport);
+            await File.WriteAllTextAsync(Path.Combine(outputDir.AbsolutePath, "zxing-bench-report.json"), zxingJson)
+                .ConfigureAwait(false);
+            await File.WriteAllTextAsync(Path.Combine(outputDir.AbsolutePath, "zxing-bench-report.txt"), zxingText)
+                .ConfigureAwait(false);
+
+            UpdateStatus($"DONE：{results.Count} 张 ML Kit + {zxingReport.Files.Count} 张 ZXing\n{Path.Combine(outputDir.AbsolutePath, "bench-report.txt")}");
+            Android.Util.Log.Info(Tag, $"DONE files={results.Count} zxing={zxingReport.Files.Count} report=bench-report.json");
+            Android.Util.Log.Info(Tag, $"DONE zxingReport=zxing-bench-report.json");
         }
         catch (Exception exception)
         {
@@ -314,6 +326,134 @@ public sealed class DebugBenchActivity : Activity
         }
     }
 
+    private static ZxingBenchReport BuildZxingReport(string[] files)
+    {
+        var reportFiles = new List<ZxingBenchFileResult>(files.Length);
+        foreach (string path in files)
+        {
+            string fileName = Path.GetFileName(path);
+            long bytes = new FileInfo(path).Length;
+            var passes = new List<BenchPassResult>();
+            Bitmap? bitmap = null;
+            try
+            {
+                bitmap = BitmapFactory.DecodeFile(path);
+                if (bitmap is null)
+                {
+                    reportFiles.Add(new ZxingBenchFileResult(fileName, bytes, "decode-file-failed", passes));
+                    continue;
+                }
+
+                (byte[] luma, int width, int height) = ToLuminance(bitmap);
+                bitmap.Recycle();
+                bitmap = null;
+
+                FramePass[] order =
+                [
+                    FramePass.NormalFull,
+                    FramePass.InvertedFull,
+                    FramePass.CenterRoi,
+                    FramePass.CenterRoiInverted,
+                ];
+
+                foreach (FramePass pass in order)
+                {
+                    long started = System.Diagnostics.Stopwatch.GetTimestamp();
+                    // TryDecodeLuminance 会原地反色；每个 pass 都给它独立拷贝。
+                    byte[] input = (byte[])luma.Clone();
+                    List<DecodedBarcode> candidates = ZxingBarcodeDecoder.TryDecodeLuminance(
+                        input,
+                        width,
+                        width,
+                        height,
+                        pass);
+                    int ms = (int)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                    ScanBody? selected = null;
+                    if (candidates.Count > 0)
+                    {
+                        ScanResult? result = BarcodeCandidateSelector.Select(candidates);
+                        selected = result is null ? null : ScanMapper.ToBody(result);
+                    }
+
+                    passes.Add(new BenchPassResult(pass.ToString(), ms, null, selected));
+                }
+
+                reportFiles.Add(new ZxingBenchFileResult(fileName, bytes, null, passes));
+            }
+            catch (Exception exception)
+            {
+                Android.Util.Log.Warn(Tag, $"ZXing {fileName} failed: {exception}");
+                reportFiles.Add(new ZxingBenchFileResult(fileName, bytes, exception.Message, passes));
+            }
+            finally
+            {
+                bitmap?.Recycle();
+            }
+        }
+
+        return new ZxingBenchReport(
+            Device: $"{Build.Manufacturer} {Build.Model} (Android {Build.VERSION.Release}, API {(int)Build.VERSION.SdkInt})",
+            GeneratedAt: DateTimeOffset.Now.ToString("O"),
+            Engine: ZxingBarcodeDecoder.Engine,
+            Files: reportFiles);
+    }
+
+    private static (byte[] Luma, int Width, int Height) ToLuminance(Bitmap bitmap)
+    {
+        int width = bitmap.Width;
+        int height = bitmap.Height;
+        int[] pixels = new int[width * height];
+        bitmap.GetPixels(pixels, 0, width, 0, 0, width, height);
+        byte[] luma = new byte[pixels.Length];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            int pixel = pixels[i];
+            int r = (pixel >> 16) & 0xFF;
+            int g = (pixel >> 8) & 0xFF;
+            int b = pixel & 0xFF;
+            luma[i] = (byte)((77 * r + 150 * g + 29 * b) >> 8);
+        }
+
+        return (luma, width, height);
+    }
+
+    private static string BuildZxingSummary(ZxingBenchReport report)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine($"device: {report.Device}");
+        builder.AppendLine($"generatedAt: {report.GeneratedAt}");
+        builder.AppendLine($"engine: {report.Engine}");
+        builder.AppendLine("file\tpass\tms\tfidelity\tsymbology\tcanonicalOrText\terror");
+
+        foreach (ZxingBenchFileResult file in report.Files)
+        {
+            if (file.Error is not null)
+            {
+                builder.Append(file.File).Append("\tERROR\t").AppendLine(file.Error);
+                continue;
+            }
+
+            foreach (BenchPassResult pass in file.Passes)
+            {
+                ScanBody? selected = pass.Selected;
+                string text = selected?.Gs1?.Canonical is { Length: > 0 } canonical
+                    ? canonical
+                    : Escape(selected?.Text ?? string.Empty);
+
+                builder.Append(file.File)
+                    .Append('\t').Append(pass.Pass)
+                    .Append('\t').Append(pass.Ms)
+                    .Append('\t').Append(selected?.Gs1?.Fidelity ?? "-")
+                    .Append('\t').Append(selected?.Symbology ?? "-")
+                    .Append('\t').Append(text)
+                    .Append('\t').Append(pass.Error ?? string.Empty)
+                    .AppendLine();
+            }
+        }
+
+        return builder.ToString();
+    }
+
     private static string BuildSummary(BenchReport report)
     {
         var builder = new StringBuilder();
@@ -433,5 +573,17 @@ public sealed class DebugBenchActivity : Activity
         bool Injectable,
         string? MlKitRawBytesHex,
         List<string> Warnings);
+
+    private sealed record ZxingBenchReport(
+        string Device,
+        string GeneratedAt,
+        string Engine,
+        List<ZxingBenchFileResult> Files);
+
+    private sealed record ZxingBenchFileResult(
+        string File,
+        long Bytes,
+        string? Error,
+        List<BenchPassResult> Passes);
 }
 #endif

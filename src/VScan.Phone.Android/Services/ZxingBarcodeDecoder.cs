@@ -70,6 +70,35 @@ internal static class ZxingBarcodeDecoder
             byte[] yuv = new byte[rowStride * height];
             duplicate.Get(yuv, 0, copyLength);
 
+            return TryDecodeLuminance(yuv, rowStride, width, height, pass);
+        }
+        catch (Exception exception)
+        {
+            Android.Util.Log.Warn("VScanZxing", $"读取 CameraX Y 平面失败 ({pass}): {exception.Message}");
+            return candidates;
+        }
+    }
+
+    /// <summary>
+    /// 纯亮度平面解码核心；相机路径与 DebugBench 共用，保证测试与产线使用同一套
+    /// 反色/ROI/ZXing 参数。
+    /// </summary>
+    internal static List<DecodedBarcode> TryDecodeLuminance(
+        byte[] yuv,
+        int rowStride,
+        int width,
+        int height,
+        FramePass pass)
+    {
+        var candidates = new List<DecodedBarcode>();
+
+        try
+        {
+            if (rowStride <= 0 || width <= 0 || height <= 0 || (long)rowStride * height > yuv.Length)
+            {
+                return candidates;
+            }
+
             bool invert = pass is FramePass.InvertedFull or FramePass.CenterRoiInverted;
             if (invert)
             {
