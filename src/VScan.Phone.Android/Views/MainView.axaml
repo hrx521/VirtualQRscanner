@@ -16,46 +16,12 @@
           <StackPanel Spacing="4">
             <CheckBox x:Name="SendToPcCheck" Content="扫码时自动发送到PC端" FontWeight="SemiBold" />
             <TextBlock x:Name="SendModeHint"
-                       Text="关闭时仅在本机扫码、解析并记录，解析结果在下方列表显示。"
+                       Text="关闭时仅在本机扫码、解析并记录。"
                        FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
 
-        <Border x:Name="ParsedResultCard"
-                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
-                CornerRadius="12" Padding="14">
-          <StackPanel Spacing="8">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="解析结果（最近在前）" FontWeight="SemiBold" />
-              <TextBlock x:Name="ParsedCountText" Grid.Column="1" FontSize="12"
-                         Opacity="0.6" VerticalAlignment="Center" />
-            </Grid>
-            <Grid Height="480">
-              <ListBox x:Name="ParsedListBox" Height="480" Padding="0" BorderThickness="0"
-                       Focusable="False">
-                <ListBox.Styles>
-                  <Style Selector="ListBoxItem">
-                    <Setter Property="Height" Value="40" />
-                    <Setter Property="Padding" Value="8,4" />
-                  </Style>
-                </ListBox.Styles>
-                <ListBox.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding Title}" FontFamily="Consolas" FontSize="13"
-                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center" />
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
-              <TextBlock x:Name="ParsedEmptyText" Text="还没有解析结果"
-                         FontSize="13" Opacity="0.55"
-                         HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <Border x:Name="ConnectionCard"
-                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+        <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
                 CornerRadius="12" Padding="14">
           <StackPanel Spacing="10">
             <TextBlock Text="连接 PC" FontWeight="SemiBold" />

@@ -59,7 +59,6 @@ public partial class MainView : UserControl
 
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
-        ApplySendModeVisibility();
     }
 
     private async void OnConnectClicked(object? sender, RoutedEventArgs e)
@@ -117,7 +116,6 @@ public partial class MainView : UserControl
             SetLocalStatus("扫码时自动发送到PC端已开启：请先连接 PC 并完成配对", 6);
         }
 
-        ApplySendModeVisibility();
         RefreshState();
     }
 
@@ -365,18 +363,12 @@ public partial class MainView : UserControl
         ScanButton.IsEnabled = _session.CanScan;
         SendModeHint.Text = _session.SendToPc
             ? "开启后需要连接 PC 并完成配对，扫码结果自动发送并注入当前前台窗口。"
-            : "关闭时仅在本机扫码、解析并记录，解析结果在下方列表显示。";
+            : "关闭时仅在本机扫码、解析并记录。";
         ScanHint.Text = !_session.SendToPc
             ? "当前仅本机：扫码结果在本机解析展示并记录，不发送到 PC。"
             : _session.CanScan
                 ? "点击扫码，结果自动发送到 PC 当前前台输入框。"
                 : "扫码时自动发送到PC端已开启：请先连接 PC 并完成配对，然后才能扫码。";
-    }
-
-    private void ApplySendModeVisibility()
-    {
-        ConnectionCard.IsVisible = _session.SendToPc;
-        ParsedResultCard.IsVisible = !_session.SendToPc;
     }
 
     private void RefreshHistory()
@@ -385,10 +377,6 @@ public partial class MainView : UserControl
         PhoneHistoryItem? latest = history.Count > 0 ? history[0] : null;
         bool newScan = latest is not null && !string.Equals(latest.ScanId, _lastHistoryScanId, StringComparison.Ordinal);
         HistoryItems.ItemsSource = history.Take(50).ToList();
-        ParsedListBox.ItemsSource = history;
-        ParsedListBox.SelectedIndex = -1;
-        ParsedCountText.Text = $"{history.Count} 条";
-        ParsedEmptyText.IsVisible = history.Count == 0;
         EmptyHistoryText.IsVisible = history.Count == 0;
         ClearAllHistoryButton.IsEnabled = history.Count > 0;
 
