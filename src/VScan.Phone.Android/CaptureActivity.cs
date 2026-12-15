@@ -190,8 +190,17 @@ public sealed class CaptureActivity : AppCompatActivity
         _handler?.RemoveCallbacksAndMessages(null);
         _analysis?.ClearAnalyzer();
         _cameraProvider?.UnbindAll();
-        _analyzer?.Shutdown();
-        _executor?.Shutdown();
+        if (_analyzer is not null)
+        {
+            // 分析器可能还有 in-flight ML Kit 任务：由它在任务结束后关闭 scanner 和 executor，
+            // 避免任务回调被拒绝后以 RejectedExecutionException 崩溃。
+            _analyzer.Shutdown();
+        }
+        else
+        {
+            _executor?.Shutdown();
+        }
+
         _tone?.Release();
         base.OnDestroy();
     }

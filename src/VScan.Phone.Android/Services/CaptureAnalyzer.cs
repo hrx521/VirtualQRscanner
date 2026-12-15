@@ -34,14 +34,17 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
     ];
 
     private readonly IBarcodeScanner _scanner;
-    private readonly IExecutor _executor;
+    private readonly IExecutorService _executor;
     private readonly Action<IReadOnlyList<DecodedBarcode>> _onCandidates;
-    private int _busy;
+    private readonly object _gate = new();
+    private bool _busy;
+    private volatile bool _shutdownRequested;
+    private bool _cleanupStarted;
     private int _passIndex;
     private int _fallbackCount;
     private volatile bool _stopped;
 
-    public CaptureAnalyzer(IExecutor executor, Action<IReadOnlyList<DecodedBarcode>> onCandidates)
+    public CaptureAnalyzer(IExecutorService executor, Action<IReadOnlyList<DecodedBarcode>> onCandidates)
     {
         _executor = executor;
         _onCandidates = onCandidates;
@@ -55,10 +58,15 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
             return;
         }
 
-        if (_stopped || Interlocked.Exchange(ref _busy, 1) == 1)
+        lock (_gate)
         {
-            image.Close();
-            return;
+            if (_stopped || _busy)
+            {
+                image.Close();
+                return;
+            }
+
+            _busy = true;
         }
 
         FramePass pass = PassSchedule[_passIndex];
@@ -78,8 +86,8 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
                 if (mediaImage is null)
                 {
                     AdvancePass();
-                    Interlocked.Exchange(ref _busy, 0);
                     image.Close();
+                    ReleaseBusy();
                     return;
                 }
 
@@ -91,8 +99,8 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
                 if (source is null)
                 {
                     AdvancePass();
-                    Interlocked.Exchange(ref _busy, 0);
                     image.Close();
+                    ReleaseBusy();
                     return;
                 }
 
@@ -108,8 +116,8 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
                 if (ownedBitmap is null)
                 {
                     AdvancePass();
-                    Interlocked.Exchange(ref _busy, 0);
                     image.Close();
+                    ReleaseBusy();
                     return;
                 }
 
@@ -127,18 +135,77 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
             input?.Dispose();
             ownedBitmap?.Recycle();
             AdvancePass();
-            Interlocked.Exchange(ref _busy, 0);
             image.Close();
+            ReleaseBusy();
         }
     }
 
     public void Stop() => _stopped = true;
 
+    /// <summary>
+    /// 关闭相机时不能立刻关闭 ML Kit：如果还有 in-flight 任务，任务完成回调会被排到
+    /// 已经 shutdown 的 executor，ML Kit 会抛 RejectedExecutionException 并导致进程崩溃。
+    /// 这里把清理推迟到 OnComplete 之后；没有在途任务时立即清理。
+    /// </summary>
     public void Shutdown()
     {
-        _stopped = true;
-        _scanner.Close();
-        Dispose();
+        bool cleanup = false;
+        lock (_gate)
+        {
+            _stopped = true;
+            _shutdownRequested = true;
+            if (!_busy && !_cleanupStarted)
+            {
+                _cleanupStarted = true;
+                cleanup = true;
+            }
+        }
+
+        if (cleanup)
+        {
+            Cleanup();
+        }
+    }
+
+    private void ReleaseBusy()
+    {
+        bool cleanup = false;
+        lock (_gate)
+        {
+            _busy = false;
+            if (_shutdownRequested && !_cleanupStarted)
+            {
+                _cleanupStarted = true;
+                cleanup = true;
+            }
+        }
+
+        if (cleanup)
+        {
+            Cleanup();
+        }
+    }
+
+    private void Cleanup()
+    {
+        try
+        {
+            _scanner.Close();
+            _scanner.Dispose();
+        }
+        catch (Exception exception)
+        {
+            Android.Util.Log.Warn("VScan", "关闭 ML Kit 扫描器失败: " + exception.Message);
+        }
+
+        try
+        {
+            _executor.Shutdown();
+        }
+        catch (Exception exception)
+        {
+            Android.Util.Log.Warn("VScan", "关闭扫码分析线程失败: " + exception.Message);
+        }
     }
 
     private void OnComplete(
@@ -151,6 +218,11 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
     {
         try
         {
+            if (_shutdownRequested)
+            {
+                return;
+            }
+
             List<DecodedBarcode>? candidates = null;
 
             if (task.IsSuccessful && task.Result is { } result)
@@ -192,8 +264,8 @@ internal sealed class CaptureAnalyzer : Java.Lang.Object, ImageAnalysis.IAnalyze
             input.Dispose();
             image.Close();
             ownedBitmap?.Recycle();
-            Interlocked.Exchange(ref _busy, 0);
             AdvancePass();
+            ReleaseBusy();
         }
     }
 
