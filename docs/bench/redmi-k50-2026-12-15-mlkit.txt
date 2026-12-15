@@ -1,0 +1,42 @@
+device: Xiaomi 22041211AC (Android 14, API 34)
+generatedAt: 2026-12-15T13:38:03.4668190+08:00
+engine: mlkit-bundled
+file	ms	fidelity	injectable	gsCount	symbology	canonicalOrText	error/warnings
+001.png	40	-	False	0	-		
+  fallback InvertedFull ms=11 fidelity=Exact gs=2 canonical=(01)00730822627665(17)290630(10)C4044299(11)230707(20)02 error=
+  fallback CenterRoi ms=19 fidelity=- gs=0 canonical= error=
+  fallback CenterRoiInverted ms=16 fidelity=- gs=0 canonical= error=
+002.png	8	Exact	True	1	DataMatrix	(01)06921054651540(11)221124(17)271123(10)B22112401	
+003.png	17	Exact	True	2	DataMatrix	(01)06921041489781(11)221105(17)241104(10)42301002(21)008960	
+004.jpg	67	Exact	True	1	DataMatrix	(01)06971227401311(17)271130(11)221207(10)221105	
+005.png	15	Exact	True	2	DataMatrix	(01)06941948381506(11)221007(17)271006(10)A221007023(21)02479	
+006.png	27	Partial	False	0	DataMatrix	(20)22	unknown-ai: 未知或非法的 AI | unknown-ai: 未知或非法的 AI | unknown-ai: 未知或非法的 AI
+  fallback InvertedFull ms=49 fidelity=Exact gs=1 canonical=(01)06937093036040(11)231218(17)281217(10)9106922 error=
+  fallback CenterRoi ms=31 fidelity=Failed gs=0 canonical=http://www.128315.org?code=2581-065032591186911 error=
+  fallback CenterRoiInverted ms=36 fidelity=Exact gs=1 canonical=(01)06937093036040(11)231218(17)281217(10)9106922 error=
+007.png	54	Failed	False	0	Code128	MB60F29F0641	unknown-ai: 未知或非法的 AI
+  fallback InvertedFull ms=40 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=42 fidelity=Failed gs=0 canonical=MB60F29F0641 error=
+  fallback CenterRoiInverted ms=50 fidelity=- gs=0 canonical= error=
+008.jpg	17	-	False	0	-		
+  fallback InvertedFull ms=16 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=26 fidelity=Exact gs=2 canonical=(01)06921041489774(11)250816(17)270815(10)42510154(21)202687 error=
+  fallback CenterRoiInverted ms=36 fidelity=- gs=0 canonical= error=
+009.jpg	26	-	False	0	-		
+  fallback InvertedFull ms=27 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=53 fidelity=- gs=0 canonical= error=
+  fallback CenterRoiInverted ms=47 fidelity=- gs=0 canonical= error=
+010.jpg	29	-	False	0	-		
+  fallback InvertedFull ms=23 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=27 fidelity=- gs=0 canonical= error=
+  fallback CenterRoiInverted ms=26 fidelity=- gs=0 canonical= error=
+011.jpg	22	Exact	True	2	DataMatrix	(01)06921041489774(11)250816(17)270815(10)42510154(21)202689	
+012.jpg	17	-	False	0	-		
+  fallback InvertedFull ms=16 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=32 fidelity=- gs=0 canonical= error=
+  fallback CenterRoiInverted ms=34 fidelity=- gs=0 canonical= error=
+013.jpg	19	-	False	0	-		
+  fallback InvertedFull ms=21 fidelity=- gs=0 canonical= error=
+  fallback CenterRoi ms=38 fidelity=- gs=0 canonical= error=
+  fallback CenterRoiInverted ms=33 fidelity=- gs=0 canonical= error=
+014.jpg	24	Exact	True	2	DataMatrix	(01)06921041489811(11)251027(17)271026(10)42601101(21)203855	unknown-ai: 未知或非法的 AI

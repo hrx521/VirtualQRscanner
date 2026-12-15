@@ -1,0 +1,694 @@
+{
+  "device": "Xiaomi 22041211AC (Android 14, API 34)",
+  "generatedAt": "2026-12-15T13:39:05.1690464+08:00",
+  "engine": "zxing",
+  "files": [
+    {
+      "file": "001.png",
+      "bytes": 60592,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 333,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 41,
+          "error": null,
+          "selected": {
+            "scanId": "01a278353a437b98b8539fa311c2e766",
+            "symbology": "DataMatrix",
+            "aim": null,
+            "fnc1": true,
+            "engine": "zxing",
+            "decodeMs": 35,
+            "rawHex": "1D303130303733303832323632373636353137323930363330313043343034343239391D313132333037303732303032",
+            "text": "\u001D01007308226276651729063010C4044299\u001D112307072002",
+            "gs1": {
+              "fidelity": "Exact",
+              "canonical": "(01)00730822627665(17)290630(10)C4044299(11)230707(20)02",
+              "elements": [
+                {
+                  "ai": "01",
+                  "value": "00730822627665",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "17",
+                  "value": "290630",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "10",
+                  "value": "C4044299",
+                  "fixed": false,
+                  "gsTerminated": true,
+                  "valid": true
+                },
+                {
+                  "ai": "11",
+                  "value": "230707",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "20",
+                  "value": "02",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                }
+              ],
+              "warnings": [],
+              "hasGroupSeparator": true
+            },
+            "udi": {
+              "di": "00730822627665",
+              "gtin": "00730822627665",
+              "lot": "C4044299",
+              "ser": null,
+              "mfg": "2023-07-07",
+              "exp": "2029-06-30",
+              "qty": null,
+              "system": "GS1"
+            },
+            "scannedAt": 1797313083970,
+            "offline": false
+          }
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 161,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 142,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "002.png",
+      "bytes": 1197,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 1,
+          "error": null,
+          "selected": {
+            "scanId": "01a278353b77733fbfae0e855afa13fd",
+            "symbology": "DataMatrix",
+            "aim": null,
+            "fnc1": true,
+            "engine": "zxing",
+            "decodeMs": 1,
+            "rawHex": "1D30313036393231303534363531353430313132323131323431373237313132333130423232313132343031",
+            "text": "\u001D0106921054651540112211241727112310B22112401",
+            "gs1": {
+              "fidelity": "Exact",
+              "canonical": "(01)06921054651540(11)221124(17)271123(10)B22112401",
+              "elements": [
+                {
+                  "ai": "01",
+                  "value": "06921054651540",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "11",
+                  "value": "221124",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "17",
+                  "value": "271123",
+                  "fixed": true,
+                  "gsTerminated": false,
+                  "valid": true
+                },
+                {
+                  "ai": "10",
+                  "value": "B22112401",
+                  "fixed": false,
+                  "gsTerminated": false,
+                  "valid": true
+                }
+              ],
+              "warnings": [],
+              "hasGroupSeparator": true
+            },
+            "udi": {
+              "di": "06921054651540",
+              "gtin": "06921054651540",
+              "lot": "B22112401",
+              "ser": null,
+              "mfg": "2022-11-24",
+              "exp": "2027-11-23",
+              "qty": null,
+              "system": "GS1"
+            },
+            "scannedAt": 1797313084279,
+            "offline": false
+          }
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 25,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 9,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 9,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "003.png",
+      "bytes": 867442,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 612,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 606,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 343,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 352,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "004.jpg",
+      "bytes": 3024596,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 8686,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 8620,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 3352,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 3569,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "005.png",
+      "bytes": 887043,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 688,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 663,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 357,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 375,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "006.png",
+      "bytes": 1030702,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 50,
+          "error": null,
+          "selected": {
+            "scanId": "01a27835ac1c777eb167454b6e425dba",
+            "symbology": "QRCode",
+            "aim": null,
+            "fnc1": false,
+            "engine": "zxing",
+            "decodeMs": 49,
+            "rawHex": "687474703A2F2F7777772E3132383331352E6F72673F636F64653D323538312D303635303332353931313836393131",
+            "text": "http://www.128315.org?code=2581-065032591186911",
+            "gs1": {
+              "fidelity": "Failed",
+              "canonical": "",
+              "elements": [],
+              "warnings": [
+                {
+                  "code": "unknown-ai",
+                  "message": "未知或非法的 AI"
+                }
+              ],
+              "hasGroupSeparator": false
+            },
+            "udi": {
+              "di": null,
+              "gtin": null,
+              "lot": null,
+              "ser": null,
+              "mfg": null,
+              "exp": null,
+              "qty": null,
+              "system": "UNKNOWN"
+            },
+            "scannedAt": 1797313113116,
+            "offline": false
+          }
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 733,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 18,
+          "error": null,
+          "selected": {
+            "scanId": "01a27835af0d789b896fece1380550d7",
+            "symbology": "QRCode",
+            "aim": null,
+            "fnc1": false,
+            "engine": "zxing",
+            "decodeMs": 17,
+            "rawHex": "687474703A2F2F7777772E3132383331352E6F72673F636F64653D323538312D303635303332353931313836393131",
+            "text": "http://www.128315.org?code=2581-065032591186911",
+            "gs1": {
+              "fidelity": "Failed",
+              "canonical": "",
+              "elements": [],
+              "warnings": [
+                {
+                  "code": "unknown-ai",
+                  "message": "未知或非法的 AI"
+                }
+              ],
+              "hasGroupSeparator": false
+            },
+            "udi": {
+              "di": null,
+              "gtin": null,
+              "lot": null,
+              "ser": null,
+              "mfg": null,
+              "exp": null,
+              "qty": null,
+              "system": "UNKNOWN"
+            },
+            "scannedAt": 1797313113869,
+            "offline": false
+          }
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 416,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "007.png",
+      "bytes": 560467,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 65,
+          "error": null,
+          "selected": {
+            "scanId": "01a27835b10a72b8bda5ed3370fdbe93",
+            "symbology": "Code128",
+            "aim": null,
+            "fnc1": false,
+            "engine": "zxing",
+            "decodeMs": 65,
+            "rawHex": "4D4236304632394630363431",
+            "text": "MB60F29F0641",
+            "gs1": {
+              "fidelity": "Failed",
+              "canonical": "",
+              "elements": [],
+              "warnings": [
+                {
+                  "code": "unknown-ai",
+                  "message": "未知或非法的 AI"
+                }
+              ],
+              "hasGroupSeparator": false
+            },
+            "udi": {
+              "di": null,
+              "gtin": null,
+              "lot": null,
+              "ser": null,
+              "mfg": null,
+              "exp": null,
+              "qty": null,
+              "system": "UNKNOWN"
+            },
+            "scannedAt": 1797313114378,
+            "offline": false
+          }
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 509,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 57,
+          "error": null,
+          "selected": {
+            "scanId": "01a27835b342795bb77413850516ac7f",
+            "symbology": "Code128",
+            "aim": null,
+            "fnc1": false,
+            "engine": "zxing",
+            "decodeMs": 56,
+            "rawHex": "4D4236304632394630363431",
+            "text": "MB60F29F0641",
+            "gs1": {
+              "fidelity": "Failed",
+              "canonical": "",
+              "elements": [],
+              "warnings": [
+                {
+                  "code": "unknown-ai",
+                  "message": "未知或非法的 AI"
+                }
+              ],
+              "hasGroupSeparator": false
+            },
+            "udi": {
+              "di": null,
+              "gtin": null,
+              "lot": null,
+              "ser": null,
+              "mfg": null,
+              "exp": null,
+              "qty": null,
+              "system": "UNKNOWN"
+            },
+            "scannedAt": 1797313114945,
+            "offline": false
+          }
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 324,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "008.jpg",
+      "bytes": 137525,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 1671,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 1689,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 750,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 763,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "009.jpg",
+      "bytes": 540210,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 1690,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 1662,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 765,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 750,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "010.jpg",
+      "bytes": 9720,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 90,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 96,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 35,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 36,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "011.jpg",
+      "bytes": 130275,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 1652,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 1687,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 723,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 754,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "012.jpg",
+      "bytes": 191782,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 1713,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 1701,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 806,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 804,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "013.jpg",
+      "bytes": 161514,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 1707,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 1692,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 767,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 761,
+          "error": null,
+          "selected": null
+        }
+      ]
+    },
+    {
+      "file": "014.jpg",
+      "bytes": 123286,
+      "error": null,
+      "passes": [
+        {
+          "pass": "NormalFull",
+          "ms": 1608,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "InvertedFull",
+          "ms": 1708,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoi",
+          "ms": 617,
+          "error": null,
+          "selected": null
+        },
+        {
+          "pass": "CenterRoiInverted",
+          "ms": 667,
+          "error": null,
+          "selected": null
+        }
+      ]
+    }
+  ]
+}

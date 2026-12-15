@@ -1,0 +1,60 @@
+device: Xiaomi 22041211AC (Android 14, API 34)
+generatedAt: 2026-12-15T13:39:05.1690464+08:00
+engine: zxing
+file	pass	ms	fidelity	symbology	canonicalOrText	error
+001.png	NormalFull	333	-	-		
+001.png	InvertedFull	41	Exact	DataMatrix	(01)00730822627665(17)290630(10)C4044299(11)230707(20)02	
+001.png	CenterRoi	161	-	-		
+001.png	CenterRoiInverted	142	-	-		
+002.png	NormalFull	1	Exact	DataMatrix	(01)06921054651540(11)221124(17)271123(10)B22112401	
+002.png	InvertedFull	25	-	-		
+002.png	CenterRoi	9	-	-		
+002.png	CenterRoiInverted	9	-	-		
+003.png	NormalFull	612	-	-		
+003.png	InvertedFull	606	-	-		
+003.png	CenterRoi	343	-	-		
+003.png	CenterRoiInverted	352	-	-		
+004.jpg	NormalFull	8686	-	-		
+004.jpg	InvertedFull	8620	-	-		
+004.jpg	CenterRoi	3352	-	-		
+004.jpg	CenterRoiInverted	3569	-	-		
+005.png	NormalFull	688	-	-		
+005.png	InvertedFull	663	-	-		
+005.png	CenterRoi	357	-	-		
+005.png	CenterRoiInverted	375	-	-		
+006.png	NormalFull	50	Failed	QRCode	http://www.128315.org?code=2581-065032591186911	
+006.png	InvertedFull	733	-	-		
+006.png	CenterRoi	18	Failed	QRCode	http://www.128315.org?code=2581-065032591186911	
+006.png	CenterRoiInverted	416	-	-		
+007.png	NormalFull	65	Failed	Code128	MB60F29F0641	
+007.png	InvertedFull	509	-	-		
+007.png	CenterRoi	57	Failed	Code128	MB60F29F0641	
+007.png	CenterRoiInverted	324	-	-		
+008.jpg	NormalFull	1671	-	-		
+008.jpg	InvertedFull	1689	-	-		
+008.jpg	CenterRoi	750	-	-		
+008.jpg	CenterRoiInverted	763	-	-		
+009.jpg	NormalFull	1690	-	-		
+009.jpg	InvertedFull	1662	-	-		
+009.jpg	CenterRoi	765	-	-		
+009.jpg	CenterRoiInverted	750	-	-		
+010.jpg	NormalFull	90	-	-		
+010.jpg	InvertedFull	96	-	-		
+010.jpg	CenterRoi	35	-	-		
+010.jpg	CenterRoiInverted	36	-	-		
+011.jpg	NormalFull	1652	-	-		
+011.jpg	InvertedFull	1687	-	-		
+011.jpg	CenterRoi	723	-	-		
+011.jpg	CenterRoiInverted	754	-	-		
+012.jpg	NormalFull	1713	-	-		
+012.jpg	InvertedFull	1701	-	-		
+012.jpg	CenterRoi	806	-	-		
+012.jpg	CenterRoiInverted	804	-	-		
+013.jpg	NormalFull	1707	-	-		
+013.jpg	InvertedFull	1692	-	-		
+013.jpg	CenterRoi	767	-	-		
+013.jpg	CenterRoiInverted	761	-	-		
+014.jpg	NormalFull	1608	-	-		
+014.jpg	InvertedFull	1708	-	-		
+014.jpg	CenterRoi	617	-	-		
+014.jpg	CenterRoiInverted	667	-	-		
