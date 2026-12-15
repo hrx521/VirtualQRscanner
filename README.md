@@ -24,7 +24,7 @@
 | 项 | 状态 |
 |---|---|
 | 设计文档 v0.1 | ✅ |
-| `VScan.Core` GS1/UDI 解析 | ✅ 34 条 AI 表、三级保真、34 个测试 |
+| `VScan.Core` GS1/UDI 解析 | ✅ 34 条 AI 表、三级保真、44 个测试 |
 | `VScan.Protocol` 协议 v1 | ✅ 信封/载荷/校验/映射，29 个测试 |
 | `VScan.Server` + `VScan.Client` 传输 | ✅ WS 握手、回执、幂等、离线队列、重连；配对与 UDP 发现；Transport 20 个（18 通过、2 个 TLS Skip） |
 | `VScan.Injection` 键盘注入 | ✅ Unicode + 剪贴板路径通过 S4 自检；扫描码路径受输入法干扰，已降级 |
@@ -33,6 +33,7 @@
 | 历史持久化 | ⚠️ 手机真实相机二维码 + 强杀重启后仍显示；PC 历史（探针行与 13:24 在线扫码行）重启后仍显示，13:24 行返回回执（非 UDI）。已知限制：离线扫码在客户端被手动重连/扫码配对替换后不补发（见 04-A6、A9） |
 | ZXing.Net 兜底 | ⚠️ 已接入（ML Kit 无候选时每 2 次失败跑 Y 平面 ZXing）；0.1.13 可正常启动（关闭 assembly store，APK 约 301MB）；桌面 8 模式实验和设备端 4 pass 基准均未增加可注入 UDI 覆盖，设备端只解出 001/002 两个已被 ML Kit 覆盖的 UDI 与 006/007 非 UDI 候选；**相机取景/实际触发与耗时仍待实景复测**（见 04-A7、A8、A9、A10） |
 | PC 端托盘应用（接线注入） | ✅ 基础版：托盘、配对码、历史、暂停、结尾键；S5 通过（P95 238ms，04-S5）；M2 的 WSS/TLS、配对令牌持久化、二维码载荷与历史持久化在临时 47200 实例上复验；旧进程经用户授权提权清理后，默认 47100 正式实例已启动（直接 `VScan.exe` 被 Windows 应用控制拦截，改用 `dotnet VScan.dll`；见 04-A11） |
+| PC 非 UDI 注入策略 | ⚠️ 可配置文件（`%LOCALAPPDATA%\VScan\settings.json`）：`injectNonUdi` 默认 `true`，`nonUdiTextStrategy` 默认 `canonical`（可选 `raw`）；完整 UDI = GS1 保真 + DI + 至少一个 PI。主窗口有“注入非 UDI 码”复选框。默认注入和关闭跳过两条路径已端到端验证（见 04-A12） |
 | Avalonia 手机端 + 相机 | ⚠️ Redmi K50 M1 真机验证：连接/配对/扫码/PC 注入通过；相机复测 006（反色）、008（中心 ROI）、007（正常回归）通过；14 张样码整图基准正常 6/14、加兜底 9/14 可注入。0.1.13 验证主界面、手电、对焦反馈、连续模式 UI、ML Kit 生命周期修复、历史/配对持久化、UDP 搜索、扫码配对；在线手机扫码→PC 回执也已复验（非 UDI 码，回执 not-injectable）；ZXing 设备端亮度平面基准已通过（见 04-A10，相机取景触发未复测）；默认 47100 实例已启动，手机保存端口已改为 47100 并于 14:03 连接成功（见 04-A9、A10、A11）；仍待相机取景 ZXing 的实际触发复测 |
 | 设备端样码基准（Debug-only） | ✅ `DebugBenchActivity` + `FramePreprocessor` + ZXing 亮度平面基准；方法与结果见 [04-实测记录](docs/04-实测记录.md) A3/A10，报告在 `docs/bench/` |
 
@@ -68,6 +69,19 @@ dotnet run --project src/VScan.Simulator -- --self-host --count 3
 dotnet run --project src/VScan.Desktop -c Debug
 ```
 
+**PC 非 UDI 注入设置**：首次启动会创建 `%LOCALAPPDATA%\VScan\settings.json`：
+
+```json
+{
+  "injectNonUdi": true,
+  "nonUdiTextStrategy": "canonical"
+}
+```
+
+- `injectNonUdi`：没有完整 UDI 结构时是否也注入（默认 `true`）；主窗口的“注入非 UDI 码”复选框切换后写回此项。
+- `nonUdiTextStrategy`：`canonical`（默认，优先 GS1 解析规范串，无规范串时回退解码原文）或 `raw`（解码原文）。
+- 手动修改文件后重启 PC 程序生效；细节和“完整 UDI”的定义见 04-A12。
+
 ### Android 构建与安装
 
 本机 SDK/JDK 由 VS2026 安装，未写入 PATH/环境变量；构建前显式指定（或自行设置同名环境变量）：
@@ -89,7 +103,7 @@ APK 目前为 debug 签名，首次使用请手动授予相机权限。修改 An
 `dotnet clean` 或删除 `obj/bin` 再构建，避免复用旧的 fast-deploy 产物。
 Debug 构建还包含一个只用于真机调试的 `DebugBenchActivity`（读取 App 外部文件目录
 `files/bench/` 下的样码图并生成 `bench-report.{json,txt}`），Release 构建不包含它。
-详细验证记录与未验证项见 [04-实测记录](docs/04-实测记录.md) A1–A11、T5、T6 节。
+详细验证记录与未验证项见 [04-实测记录](docs/04-实测记录.md) A1–A12、T5、T6 节。
 
 > 本机若无法访问 nuget.org，在仓库根放置 `NuGet.Config` 指向本机缓存
 > （`fallbackPackageFolders`）。该文件已加入 `.gitignore`，因人而异。
