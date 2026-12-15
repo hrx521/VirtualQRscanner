@@ -183,7 +183,7 @@ public class PairingTests
 
         await server.StartAsync();
 
-        bool pairingRequired = false;
+        var pairingRequired = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var client = new ScanClient(new ScanClientOptions
         {
             ServerUri = new Uri($"ws://127.0.0.1:{server.Port}/ws"),
@@ -191,7 +191,7 @@ public class PairingTests
             DeviceName = "Phone",
             AutoReconnect = false,
         });
-        client.PairingRequired += () => pairingRequired = true;
+        client.PairingRequired += () => pairingRequired.TrySetResult(true);
 
         await client.ConnectAsync();
         Assert.True(client.RequiresPairing);
@@ -199,7 +199,7 @@ public class PairingTests
         // 未配对发码 → 服务端回 E004，客户端返回 null 并触发事件
         var rejected = await client.SendScanAsync(MakeBody("scan-before-pair"));
         Assert.Null(rejected);
-        Assert.True(pairingRequired);
+        Assert.True(await pairingRequired.Task.WaitAsync(TimeSpan.FromSeconds(5)));
 
         // 兑换配对码
         var token = server.Pairing.CreateToken();
