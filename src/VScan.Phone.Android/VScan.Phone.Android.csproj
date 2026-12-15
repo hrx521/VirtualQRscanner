@@ -8,8 +8,8 @@
     <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
     <ApplicationId>com.vscan.phone</ApplicationId>
     <ApplicationTitle>VScan</ApplicationTitle>
-    <ApplicationVersion>14</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.13</ApplicationDisplayVersion>
+    <ApplicationVersion>15</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.14</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <!-- 面向真机分发，只打 arm64-v8a（Redmi K50 为 arm64）；去掉 x86_64 模拟器包以减半 native 体积。 -->
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>

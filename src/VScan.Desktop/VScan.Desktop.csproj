@@ -5,6 +5,7 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>VScan.Desktop</RootNamespace>
     <AssemblyName>VScan</AssemblyName>
+    <Version>0.1.14</Version>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>

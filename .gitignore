@@ -24,3 +24,7 @@ samples/udi/*.png
 *.log
 logs/
 history.db
+
+# 签名密钥与凭据（正式 keystore 放在仓库外并另行备份）
+*.jks
+*.keystore

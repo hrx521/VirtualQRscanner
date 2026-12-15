@@ -9,7 +9,7 @@
 
 > **English TL;DR** — VScan turns an Android phone into a virtual barcode scanner. It decodes and parses GS1/UDI codes locally, and can forward results over a paired, TLS-secured LAN connection to a Windows PC that types them into the current foreground input field. No drivers, COM/HID emulation, or target-application changes. The detailed docs are currently in Chinese.
 
-当前状态：Android 端与 Windows PC 端均已可用，并在 Redmi K50（Android 14 / HyperOS）与 Windows 上做过真机验证；iOS 与 BLE 传输尚未实现。当前 Android Release 构建为 **39,960,335 字节（arm64-v8a、无 full AOT）**，版本 `0.1.13 / versionCode 14`，默认使用 debug 签名。预编译 Android APK 可从 [GitHub Releases](https://github.com/hrx521/VirtualQRscanner/releases) 下载（当前为预发布版）。
+当前状态：Android 端与 Windows PC 端均已可用，并在 Redmi K50（Android 14 / HyperOS）与 Windows 上做过真机验证；iOS 与 BLE 传输尚未实现。当前 Android Release 包为 **40,418,998 字节（arm64-v8a、无 full AOT）**，版本 `0.1.14 / versionCode 15`，使用 release keystore 签名。预编译 Android APK 和 Windows x64 自包含包可从 [GitHub Releases](https://github.com/hrx521/VirtualQRscanner/releases) 下载。
 
 <p align="center">
   <img src="docs/images/redmi-k50-0.1.13-no-listbox.png" alt="Android 端" width="260" />
@@ -119,9 +119,14 @@ Windows PC
 
 ## 快速开始
 
-### 直接下载（Android）
+### 直接下载
 
-如果不想自行构建，可在 [GitHub Releases](https://github.com/hrx521/VirtualQRscanner/releases) 下载 Android 预编译 APK。当前 `v0.1.13` 为 arm64-v8a、Android 8.0+ 的 debug 签名预发布版；首次扫码需授予相机权限。正式分发前仍建议使用自己的发布 keystore 重新签名。
+如果不想自行构建，可在 [GitHub Releases](https://github.com/hrx521/VirtualQRscanner/releases) 下载：
+
+- Android：`VScan-v0.1.14-android-arm64.apk` — Android 8.0+、arm64-v8a、release 签名；
+- Windows：`VScan-v0.1.14-windows-x64.zip` — Windows 10/11 x64、自包含，解压后运行 `VScan.exe`。
+
+首次扫码需要授予相机权限。`v0.1.14` 的 Android APK 使用正式 release 签名；此前的 `v0.1.13` 是 debug 签名预发布版，两者签名不同，已安装 v0.1.13 的 Android 设备不能直接覆盖升级，需要卸载重装（会清除应用私有历史）。Windows 可执行文件未做 Authenticode 签名，SmartScreen 可能提示未知发布者。
 
 ### 环境要求
 
@@ -150,6 +155,12 @@ dotnet run --project src/VScan.Desktop -c Debug
 
 首次运行如出现 Windows 防火墙提示，请允许专用网络访问。主窗口会显示服务端口（默认 WSS）、配对码和二维码；关闭窗口后应用留在托盘，需从托盘菜单退出。完整解决方案可以用 `dotnet build VScan.slnx` 构建，但需要同时安装 Android 工作负载并在 Windows 上进行。
 
+生成自包含的 Windows x64 Release 包（解压后直接运行，无需另装 .NET 运行时）：
+
+```powershell
+dotnet publish src/VScan.Desktop/VScan.Desktop.csproj -c Release -r win-x64 --self-contained true
+```
+
 ### 构建并安装 Android 端
 
 先设置本机 Android SDK 与 JDK 21 路径，再构建、安装：
@@ -162,7 +173,7 @@ dotnet build src/VScan.Phone.Android -c Debug -f net10.0-android
 adb install -r src/VScan.Phone.Android/bin/Debug/net10.0-android/com.vscan.phone-Signed.apk
 ```
 
-发布构建（当前配置为仅 `arm64-v8a`、Release 关闭 full AOT）：
+默认发布构建（当前配置为仅 `arm64-v8a`、Release 关闭 full AOT）：
 
 ```powershell
 dotnet publish src/VScan.Phone.Android -c Release -f net10.0-android
@@ -171,11 +182,12 @@ adb install -r src/VScan.Phone.Android/bin/Release/net10.0-android/com.vscan.pho
 
 构建与发布说明：
 
-- GitHub Releases 提供 Android 预编译 APK；Windows 端暂未提供预构建安装程序，请按上面的步骤从源码构建。
-- 当前仓库的 Release APK 约 **39.96 MB**（`39,960,335` 字节）；Debug 包约 154 MB 并包含仅用于调试的 `DebugBenchActivity`。
+- GitHub Releases 提供 Android APK 和 Windows x64 自包含包；Windows 包是 zip，不是安装程序，且未做 Authenticode 签名。
+- 当前 release 签名 APK 为 **40,418,998 字节**；同代码的 debug 签名包为 40,410,806 字节；Debug 构建约 154 MB 并包含仅用于调试的 `DebugBenchActivity`。
 - 项目关闭了 Android assembly store，以规避 ZXing.Net 在启动阶段的兼容问题；只打包 arm64-v8a，并在 Release 关闭 full AOT 以控制体积。
-- 仓库不包含正式发布密钥；未配置自己的 keystore 时使用 debug 签名。正式分发前请在 Android 项目中配置 `AndroidKeyStore`、递增版本号并重新签名。
-- 当前版本号为 `0.1.13`，`versionCode` 为 `14`。  
+- Releases 中的 Android APK 使用维护者的 release keystore 签名，证书 SHA-256 为 `C9:7D:15:E7:84:CD:AA:7F:6B:33:0A:17:FF:50:94:39:83:EC:CA:01:D5:EB:4B:69:60:AA:65:CE:4D:14:F5:97`；keystore 和密码不在仓库中，请单独保管并备份，丢失后将无法发布能覆盖升级的版本。
+- 从源码直接构建时，未配置自己的 keystore 仍会使用 debug 签名；如需正式签名，可用自己的 release keystore 对构建出的未签名 `com.vscan.phone.apk` 签名（例如使用 Android SDK 的 `apksigner`）。
+- 当前版本号为 `0.1.14`，`versionCode` 为 `15`。`v0.1.13`（versionCode 14）是 debug 签名预发布版，与 v0.1.14 的签名不同，已安装 v0.1.13 的设备需要先卸载再安装 v0.1.14。
 - Debug 构建中的 `DebugBenchActivity` 用于读取应用外部文件目录 `files/bench/` 下的样码图并生成基准报告；Release 不包含它。
 
 ### 运行自动化测试
@@ -306,7 +318,8 @@ dotnet run --project src/VScan.Simulator -- --self-host --count 3
 - 手机端当前只支持相机取景扫码，不支持从相册选择图片。
 - 离线队列在手机端客户端被手动重连/替换时可能丢失待补发条目，这是一个已知实现限制。
 - 相机取景下 ZXing 兜底的实际触发与耗时仍在验证；bench 和整帧基准结果见文档。
-- 当前 APK 未包含正式发布签名；直接构建得到的是 debug 签名包。
+- v0.1.13 debug 预发布包与 v0.1.14 release 签名包不能互相覆盖升级；卸载旧包会丢失应用私有历史。
+- Windows 可执行文件未做 Authenticode 签名，可能触发 SmartScreen 或企业应用控制策略；如果 `VScan.exe` 被阻止，可在已安装 .NET 10 运行时的环境下于解压目录执行 `dotnet VScan.dll`。
 
 后续方向：
 
@@ -314,7 +327,7 @@ dotnet run --project src/VScan.Simulator -- --self-host --count 3
 - BLE 传输；
 - 更多 UDI 编码体系（HIBC / ICCBBA / MA 等已预留）；
 - 可配置的输出模板与诊断/导出能力；
-- 更完整的兼容性测试、发布签名与 CI。
+- 更完整的兼容性测试、CI 与自动化发布流程。
 
 ## 贡献
 
