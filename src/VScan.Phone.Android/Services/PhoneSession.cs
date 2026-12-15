@@ -111,13 +111,31 @@ public sealed class PhoneSession
         set => _prefs.Edit()?.PutBoolean("continuous", value)?.Apply();
     }
 
+    /// <summary>
+    /// 是否把扫码结果发送到 PC。默认关闭：关闭时扫码只在本机解析并记录；
+    /// 打开后需要有效连接/授权才可扫码，并恢复自动发送/注入流程。跨启动保存。
+    /// </summary>
+    public bool SendToPc
+    {
+        get => _prefs.GetBoolean("sendToPc", false);
+        set => _prefs.Edit()?.PutBoolean("sendToPc", value)?.Apply();
+    }
+
     public bool IsConnected => _client?.IsConnected == true;
 
-    /// <summary>已连接过（或正在自动重连）且授权有效时允许扫码；暂时断线由离线队列兜底。</summary>
+    /// <summary>
+    /// 当前模式下是否允许扫码：仅本机模式始终允许；发送到 PC 模式需要已连接过
+    /// （或自动重连中）且授权有效；暂时断线由离线队列兜底。
+    /// </summary>
     public bool CanScan
     {
         get
         {
+            if (!SendToPc)
+            {
+                return true;
+            }
+
             lock (_gate)
             {
                 return _client is not null && _authorized;
@@ -309,12 +327,22 @@ public sealed class PhoneSession
         }
     }
 
-    /// <summary>把一次扫码结果加入历史并发送到 PC；未连接时交给客户端的离线队列。</summary>
+    /// <summary>
+    /// 把一次扫码结果加入本地历史；仅本机模式直接结束，发送到 PC 模式再交给
+    /// ScanClient（未连接时走其离线队列）。
+    /// </summary>
     public async Task SendAsync(ScanBody body)
     {
         ArgumentNullException.ThrowIfNull(body);
 
         var item = new PhoneHistoryItem(body);
+        bool sendToPc = SendToPc;
+        if (!sendToPc)
+        {
+            item.AckResult = PhoneHistoryItem.LocalAckResult;
+            item.AckText = PhoneHistoryItem.LocalAckText;
+        }
+
         lock (_gate)
         {
             _history.Insert(0, item);
@@ -327,6 +355,11 @@ public sealed class PhoneSession
         }
 
         HistoryChanged?.Invoke();
+
+        if (!sendToPc)
+        {
+            return;
+        }
 
         ScanClient? client = _client;
         if (client is null)

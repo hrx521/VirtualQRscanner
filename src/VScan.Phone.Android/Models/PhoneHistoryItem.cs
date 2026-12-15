@@ -5,6 +5,11 @@ namespace VScan.Phone.Models;
 /// <summary>手机端最近扫码历史（内存态 + 本地 JSON，最多 200 条）。</summary>
 public sealed class PhoneHistoryItem
 {
+    /// <summary>本机模式记录（不是 PC 回执）的 ackResult 标记。</summary>
+    public const string LocalAckResult = "local";
+
+    public const string LocalAckText = "已记录（仅本机）";
+
     /// <summary>从本地历史文件恢复。</summary>
     public PhoneHistoryItem(
         string scanId,
@@ -13,7 +18,8 @@ public sealed class PhoneHistoryItem
         string symbology,
         string fidelity,
         string ackResult,
-        string ackText)
+        string ackText,
+        ScanBody? body = null)
     {
         ScanId = scanId;
         Title = title;
@@ -22,12 +28,14 @@ public sealed class PhoneHistoryItem
         Fidelity = fidelity;
         AckResult = ackResult;
         AckText = ackText;
+        Body = body;
     }
 
     public PhoneHistoryItem(ScanBody body)
     {
         ScanId = body.ScanId;
         Symbology = body.Symbology;
+        Body = body;
 
         if (body.Gs1 is { } gs1 && !string.IsNullOrEmpty(gs1.Canonical))
         {
@@ -57,6 +65,9 @@ public sealed class PhoneHistoryItem
     public string AckResult { get; set; } = string.Empty;
 
     public string AckText { get; set; }
+
+    /// <summary>本次扫码的完整协议模型；新记录会持久化，旧记录可能为 null。</summary>
+    public ScanBody? Body { get; }
 
     private static string BuildDetail(ScanBody body)
     {

@@ -2,67 +2,101 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="VScan.Phone.Views.MainView"
              Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="20,16,20,28" Spacing="14">
-      <StackPanel Spacing="2">
-        <TextBlock Text="VScan 虚拟扫码枪" FontSize="26" FontWeight="Bold" />
-        <TextBlock Text="手机扫码 · WiFi 发送 · PC 模拟键盘输入"
-                   FontSize="13" Opacity="0.65" TextWrapping="Wrap" />
-      </StackPanel>
-
-      <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
-              CornerRadius="12" Padding="14">
-        <StackPanel Spacing="10">
-          <TextBlock Text="连接 PC" FontWeight="SemiBold" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBox x:Name="HostBox" PlaceholderText="PC 的局域网地址，如 192.168.1.20" />
-            <Button Grid.Column="1" x:Name="DiscoverButton" Content="搜索 PC" Click="OnDiscoverClicked" />
-          </Grid>
-          <TextBox x:Name="FingerprintBox"
-                   PlaceholderText="TLS 证书指纹（扫码/搜索自动填入；留空则明文）" />
-          <Grid ColumnDefinitions="*,120" ColumnSpacing="8">
-            <TextBox x:Name="PortBox" PlaceholderText="端口" />
-            <TextBox Grid.Column="1" x:Name="PairCodeBox" PlaceholderText="6 位配对码" MaxLength="6" />
-          </Grid>
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button x:Name="ConnectButton" Content="连接" Click="OnConnectClicked" />
-            <Button x:Name="PairButton" Content="配对" Click="OnPairClicked" />
-            <Button x:Name="PairingScanButton" Content="扫码配对" Click="OnPairingScanClicked" />
-          </StackPanel>
-          <TextBlock x:Name="StatusText" TextWrapping="Wrap" Opacity="0.8" />
-          <TextBlock x:Name="DeviceText" FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+  <Grid>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="20,16,20,28" Spacing="14">
+        <StackPanel Spacing="2">
+          <TextBlock Text="VScan 虚拟扫码枪" FontSize="26" FontWeight="Bold" />
+          <TextBlock Text="手机扫码 · UDI 解析 · 可选发送到 PC"
+                     FontSize="13" Opacity="0.65" TextWrapping="Wrap" />
         </StackPanel>
-      </Border>
 
-      <Button x:Name="ScanButton" Content="扫码"
-              Click="OnScanClicked"
-              HorizontalAlignment="Stretch"
-              HorizontalContentAlignment="Center"
-              FontSize="22" Padding="0,14" />
-      <CheckBox x:Name="ContinuousCheck" Content="连续扫码（相机保持打开，逐条发送）" />
-      <TextBlock x:Name="ScanHint"
-                 Text="连接 PC 并完成配对后可以扫码；结果自动发送到 PC 当前前台输入框。"
-                 FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
+        <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                CornerRadius="12" Padding="14">
+          <StackPanel Spacing="4">
+            <CheckBox x:Name="SendToPcCheck" Content="发送到 PC 端" FontWeight="SemiBold" />
+            <TextBlock x:Name="SendModeHint"
+                       Text="关闭时仅在本机扫码、解析并记录。"
+                       FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
 
-      <StackPanel Spacing="6">
-        <TextBlock Text="最近扫码" FontWeight="SemiBold" />
-        <TextBlock x:Name="EmptyHistoryText" Text="还没有扫码记录"
-                   FontSize="13" Opacity="0.55" />
-        <ItemsControl x:Name="HistoryItems">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border Margin="0,4" Padding="12" CornerRadius="10"
-                      Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
-                <StackPanel Spacing="3">
-                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  <TextBlock Text="{Binding Detail}" FontSize="12" Opacity="0.65" TextWrapping="Wrap" />
-                  <TextBlock Text="{Binding AckText}" FontSize="12" TextWrapping="Wrap" />
-                </StackPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                CornerRadius="12" Padding="14">
+          <StackPanel Spacing="10">
+            <TextBlock Text="连接 PC" FontWeight="SemiBold" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox x:Name="HostBox" PlaceholderText="PC 的局域网地址，如 192.168.1.20" />
+              <Button Grid.Column="1" x:Name="DiscoverButton" Content="搜索 PC" Click="OnDiscoverClicked" />
+            </Grid>
+            <TextBox x:Name="FingerprintBox"
+                     PlaceholderText="TLS 证书指纹（扫码/搜索自动填入；留空则明文）" />
+            <Grid ColumnDefinitions="*,120" ColumnSpacing="8">
+              <TextBox x:Name="PortBox" PlaceholderText="端口" />
+              <TextBox Grid.Column="1" x:Name="PairCodeBox" PlaceholderText="6 位配对码" MaxLength="6" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Name="ConnectButton" Content="连接" Click="OnConnectClicked" />
+              <Button x:Name="PairButton" Content="配对" Click="OnPairClicked" />
+              <Button x:Name="PairingScanButton" Content="扫码配对" Click="OnPairingScanClicked" />
+            </StackPanel>
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" Opacity="0.8" />
+            <TextBlock x:Name="DeviceText" FontSize="12" Opacity="0.55" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Button x:Name="ScanButton" Content="扫码"
+                Click="OnScanClicked"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"
+                FontSize="22" Padding="0,14" />
+        <CheckBox x:Name="ContinuousCheck" Content="连续扫码（相机保持打开，逐条处理）" />
+        <TextBlock x:Name="ScanHint"
+                   Text="当前仅本机：扫码结果在本机解析展示并记录，不发送到 PC。"
+                   FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="最近扫码" FontWeight="SemiBold" />
+          <TextBlock x:Name="EmptyHistoryText" Text="还没有扫码记录"
+                     FontSize="13" Opacity="0.55" />
+          <ItemsControl x:Name="HistoryItems">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Margin="0,4" Padding="12" CornerRadius="10"
+                        Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                  <StackPanel Spacing="3">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Detail}" FontSize="12" Opacity="0.65" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding AckText}" FontSize="12" TextWrapping="Wrap" />
+                    <Button Content="查看详情"
+                            Click="OnHistoryDetailsClicked"
+                            FontSize="12" Padding="8,3"
+                            HorizontalAlignment="Right" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
       </StackPanel>
-    </StackPanel>
-  </ScrollViewer>
+    </ScrollViewer>
+
+    <Border x:Name="DetailOverlay" IsVisible="False" Background="#C0000000" Padding="14">
+      <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+              CornerRadius="12" Padding="16">
+        <DockPanel>
+          <Button DockPanel.Dock="Top" Content="关闭"
+                  Click="OnCloseDetailClicked"
+                  HorizontalAlignment="Right" />
+          <ScrollViewer>
+            <StackPanel Spacing="8">
+              <TextBlock x:Name="DetailTitle" Text="扫码详情"
+                         FontSize="20" FontWeight="Bold" TextWrapping="Wrap" />
+              <TextBlock x:Name="DetailText" TextWrapping="Wrap" FontSize="13" />
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Border>
+  </Grid>
 </UserControl>

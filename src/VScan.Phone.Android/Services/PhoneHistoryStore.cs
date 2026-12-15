@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using VScan.Phone.Models;
+using VScan.Protocol;
 
 namespace VScan.Phone.Services;
 
@@ -73,7 +74,8 @@ public sealed class PhoneHistoryStore
                         entry.Symbology ?? string.Empty,
                         entry.Fidelity ?? string.Empty,
                         ackResult,
-                        ackText));
+                        ackText,
+                        entry.Body));
                 }
 
                 LastError = null;
@@ -109,6 +111,7 @@ public sealed class PhoneHistoryStore
                         Fidelity = item.Fidelity,
                         AckResult = item.AckResult,
                         AckText = item.AckText,
+                        Body = item.Body,
                     })],
                 };
 
@@ -163,6 +166,8 @@ public sealed class PhoneHistoryStore
             public string? AckResult { get; init; }
 
             public string? AckText { get; init; }
+
+            public ScanBody? Body { get; init; }
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -15,6 +16,8 @@ public partial class MainView : UserControl
     private readonly DispatcherTimer _timer;
     private bool _subscribed;
     private bool _discovering;
+    private bool _historySnapshotReady;
+    private string? _lastHistoryScanId;
     private string? _localStatus;
     private DateTime _localStatusUntil;
 
@@ -32,6 +35,8 @@ public partial class MainView : UserControl
         PortBox.Text = _session.Port.ToString(CultureInfo.InvariantCulture);
         FingerprintBox.Text = _session.Fingerprint;
         ContinuousCheck.IsChecked = _session.ContinuousScan;
+        SendToPcCheck.IsChecked = _session.SendToPc;
+        SendToPcCheck.IsCheckedChanged += (_, _) => OnSendToPcChanged();
         DeviceText.Text = $"本机：{_session.DeviceName} · {ShortId(_session.DeviceId)}";
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -85,6 +90,31 @@ public partial class MainView : UserControl
         bool continuous = ContinuousCheck.IsChecked == true;
         _session.ContinuousScan = continuous;
         PhoneServices.RequestScan?.Invoke(continuous);
+    }
+
+    private void OnSendToPcChanged()
+    {
+        _localStatus = null;
+        _session.SendToPc = SendToPcCheck.IsChecked == true;
+        if (_session.SendToPc && !_session.CanScan)
+        {
+            SetLocalStatus("发送到 PC 已开启：请先连接 PC 并完成配对", 6);
+        }
+
+        RefreshState();
+    }
+
+    private void OnHistoryDetailsClicked(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is PhoneHistoryItem item)
+        {
+            ShowDetail(item);
+        }
+    }
+
+    private void OnCloseDetailClicked(object? sender, RoutedEventArgs e)
+    {
+        DetailOverlay.IsVisible = false;
     }
 
     private void OnPairingScanClicked(object? sender, RoutedEventArgs e)
@@ -262,17 +292,178 @@ public partial class MainView : UserControl
         PairButton.IsEnabled = _session.IsConnected;
         PairButton.Content = _session.IsAuthorized ? "重新配对" : "配对";
         ScanButton.IsEnabled = _session.CanScan;
-        ScanHint.Text = _session.CanScan
-            ? "点击扫码，结果自动发送到 PC 当前前台输入框。"
-            : "连接 PC 并完成配对后可以扫码；结果自动发送到 PC 当前前台输入框。";
+        SendModeHint.Text = _session.SendToPc
+            ? "开启后需要连接 PC 并完成配对，扫码结果自动发送并注入当前前台窗口。"
+            : "关闭时仅在本机扫码、解析并记录。";
+        ScanHint.Text = !_session.SendToPc
+            ? "当前仅本机：扫码结果在本机解析展示并记录，不发送到 PC。"
+            : _session.CanScan
+                ? "点击扫码，结果自动发送到 PC 当前前台输入框。"
+                : "发送到 PC 已开启：请先连接 PC 并完成配对，然后才能扫码。";
     }
 
     private void RefreshHistory()
     {
         IReadOnlyList<PhoneHistoryItem> history = _session.GetHistory();
+        PhoneHistoryItem? latest = history.Count > 0 ? history[0] : null;
+        bool newScan = latest is not null && !string.Equals(latest.ScanId, _lastHistoryScanId, StringComparison.Ordinal);
         HistoryItems.ItemsSource = history.Take(50).ToList();
         EmptyHistoryText.IsVisible = history.Count == 0;
+
+        if (_historySnapshotReady
+            && newScan
+            && !_session.SendToPc
+            && !_session.ContinuousScan)
+        {
+            ShowDetail(latest!);
+        }
+
+        _lastHistoryScanId = latest?.ScanId;
+        _historySnapshotReady = true;
     }
+
+    private void ShowDetail(PhoneHistoryItem item)
+    {
+        DetailTitle.Text = item.Title;
+        DetailText.Text = BuildDetailText(item);
+        DetailOverlay.IsVisible = true;
+    }
+
+    private static string BuildDetailText(PhoneHistoryItem item)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine($"摘要：{item.Detail}");
+        builder.AppendLine($"保真度：{item.Fidelity}");
+        builder.AppendLine($"发送/记录状态：{item.AckText}");
+        builder.AppendLine();
+
+        ScanBody? body = item.Body;
+        if (body is null)
+        {
+            builder.AppendLine("此记录由旧版本保存，未包含完整解析数据。");
+            return builder.ToString();
+        }
+
+        string time = DateTimeOffset.FromUnixTimeMilliseconds(body.ScannedAt)
+            .ToLocalTime()
+            .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        builder.AppendLine($"码制：{item.Symbology}");
+        builder.AppendLine($"引擎：{body.Engine}" + (body.DecodeMs > 0 ? $"（{body.DecodeMs} ms）" : string.Empty));
+        builder.AppendLine($"时间：{time}");
+        builder.AppendLine();
+
+        builder.AppendLine("解码文本：");
+        builder.AppendLine(EscapeForDisplay(body.Text));
+        builder.AppendLine();
+
+        builder.AppendLine("GS1 规范串：");
+        builder.AppendLine(string.IsNullOrEmpty(body.Gs1?.Canonical) ? "（无）" : body.Gs1!.Canonical);
+        builder.AppendLine();
+
+        builder.AppendLine("UDI 字段：");
+        if (body.Udi is { } udi)
+        {
+            builder.AppendLine($"  DI：{OrDash(udi.Di)}");
+            if (!string.IsNullOrEmpty(udi.Gtin) && !string.Equals(udi.Gtin, udi.Di, StringComparison.Ordinal))
+            {
+                builder.AppendLine($"  GTIN：{udi.Gtin}");
+            }
+
+            builder.AppendLine($"  批号：{OrDash(udi.Lot)}");
+            builder.AppendLine($"  序列号：{OrDash(udi.Ser)}");
+            builder.AppendLine($"  生产日期：{OrDash(udi.Mfg)}");
+            builder.AppendLine($"  有效期：{OrDash(udi.Exp)}");
+            builder.AppendLine($"  数量：{udi.Qty?.ToString(CultureInfo.InvariantCulture) ?? "-"}");
+            builder.AppendLine($"  体系：{udi.System}");
+        }
+        else
+        {
+            builder.AppendLine("  （无）");
+        }
+
+        builder.AppendLine();
+        builder.AppendLine("GS1 字段：");
+        if (body.Gs1 is { Elements.Count: > 0 } gs1)
+        {
+            foreach (ScanElementDto element in gs1.Elements)
+            {
+                builder.Append($"  ({element.Ai}) {element.Value}");
+                if (!element.Valid)
+                {
+                    builder.Append(" [无效]");
+                }
+
+                if (element.GsTerminated)
+                {
+                    builder.Append(" [GS]");
+                }
+
+                builder.AppendLine();
+            }
+        }
+        else
+        {
+            builder.AppendLine("  （无）");
+        }
+
+        if (body.Gs1 is { Warnings.Count: > 0 } gs1Warnings)
+        {
+            builder.AppendLine();
+            builder.AppendLine("警告：");
+            foreach (Gs1WarningDto warning in gs1Warnings.Warnings)
+            {
+                builder.Append("  ").Append(warning.Code).Append("：").AppendLine(warning.Message);
+            }
+        }
+
+        builder.AppendLine();
+        builder.AppendLine("原始字节（Hex）：");
+        builder.AppendLine(OrDash(body.RawHex));
+        return builder.ToString();
+    }
+
+    private static string EscapeForDisplay(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return "（空）";
+        }
+
+        var builder = new StringBuilder(text.Length);
+        foreach (char c in text)
+        {
+            switch (c)
+            {
+                case '\u001D':
+                    builder.Append("␝");
+                    break;
+                case '\r':
+                    builder.Append("\\r");
+                    break;
+                case '\n':
+                    builder.Append("\\n");
+                    break;
+                case '\t':
+                    builder.Append("\\t");
+                    break;
+                default:
+                    if (char.IsControl(c))
+                    {
+                        builder.Append("\\u").Append(((int)c).ToString("X4", CultureInfo.InvariantCulture));
+                    }
+                    else
+                    {
+                        builder.Append(c);
+                    }
+
+                    break;
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    private static string OrDash(string? value) => string.IsNullOrWhiteSpace(value) ? "-" : value;
 
     private static string ShortId(string id) => id.Length <= 8 ? id : id[..8];
 }
