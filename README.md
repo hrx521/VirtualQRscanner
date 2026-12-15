@@ -7,7 +7,7 @@
 | 运行时 | .NET 10 (LTS) / C# 14 |
 | UI | Avalonia 12.1.x |
 | 首期范围 | Android 手机端 + Windows PC 端，局域网 WiFi |
-| 状态 | M1/M2 核心功能已在 Redmi K50 + Windows 验证；Release arm64 APK 40.4MB（debug 签名）；手机默认本机扫码解析，可选发送到 PC；PC/Android 支持结果复制、单条/全部清除、Android 12 行解析列表和返回手势（见 [04-实测记录](docs/04-实测记录.md) A13–A15） |
+| 状态 | M1/M2 核心功能已在 Redmi K50 + Windows 验证；Release arm64 APK 40.4MB（debug 签名）；手机默认本机扫码解析，可选发送到 PC；PC/Android 支持结果复制、单条/全部清除、Android 12 行解析列表和返回手势（见 [04-实测记录](docs/04-实测记录.md) A13–A16） |
 
 ## 文档
 
@@ -36,7 +36,7 @@
 | PC 非 UDI 注入策略 | ⚠️ 可配置文件（`%LOCALAPPDATA%\VScan\settings.json`）：`injectNonUdi` 默认 `true`，`nonUdiTextStrategy` 默认 `canonical`（可选 `raw`）；完整 UDI = GS1 保真 + DI + 至少一个 PI。主窗口有“注入非 UDI 码”复选框。默认注入和关闭跳过两条路径已端到端验证（见 04-A12） |
 | Avalonia 手机端 + 相机 | ⚠️ Redmi K50 M1 真机验证：连接/配对/扫码/PC 注入通过；相机复测 006（反色）、008（中心 ROI）、007（正常回归）通过；14 张样码整图基准正常 6/14、加兜底 9/14 可注入。0.1.13 验证主界面、手电、对焦反馈、连续模式 UI、ML Kit 生命周期修复、历史/配对持久化、UDP 搜索、扫码配对；在线手机扫码→PC 回执也已复验（非 UDI 码，回执 not-injectable）；ZXing 设备端亮度平面基准已通过（见 04-A10，相机取景触发未复测）；默认 47100 实例已启动，手机保存端口已改为 47100 并于 14:03 连接成功（见 04-A9、A10、A11）；仍待相机取景 ZXing 的实际触发复测 |
 | Android 本机优先 / 自动发送到 PC | ✅ 真机验证（Release arm64）：默认本机模式（无 PC 也可扫码解析/展示/记录）；顶部“扫码时自动发送到PC端”默认关，打开但未连接时禁扫，连接授权后扫 UDI 自动发送并收到注入回执；完整 ScanBody 跨重启保留，详情展示 UDI/GS1/原始字节。见 04-A13 |
-| 结果管理 / 解析列表 / 返回手势 | ✅ PC 与 Android 均支持复制（系统剪贴板）、单条删除、全部清除；Android 未开启自动发送时隐藏连接卡片、同位置显示固定 12 行高度的解析结果 ListBox（可滚动，最多 200 条）；详情页支持系统返回/左右边缘内滑关闭。PC 与 Redmi K50（Debug + 最终 Release）已复验；详见 04-A15 |
+| 结果管理 / 解析列表 / 返回手势 | ✅ PC 与 Android 均支持复制（系统剪贴板）、单条删除、全部清除；Android 未开启自动发送时隐藏连接卡片、同位置显示固定 12 行高度的解析结果 ListBox（可滚动，最多 200 条）；详情页支持系统返回/左右边缘内滑关闭。PC 与 Redmi K50（Debug + 最终 Release）已复验；PC 收到新扫码时会自动选中并滚动到最新行（详见 04-A15、A16） |
 | APK 体积 | ⚠️ Release arm64（无 AOT）40,410,806 字节；同配置 AOT 版 71,623,505；Debug arm64 154,373,828（旧双 ABI Debug 约 301MB）。只含 arm64-v8a；无 AOT Release 已真机启动/扫码验证，AOT 版本未安装对比；当前仍为 debug 签名/0.1.13(14)，对外分发前需 release 签名并递增版本（见 04-A14） |
 | 设备端样码基准（Debug-only） | ✅ `DebugBenchActivity` + `FramePreprocessor` + ZXing 亮度平面基准；方法与结果见 [04-实测记录](docs/04-实测记录.md) A3/A10，报告在 `docs/bench/` |
 
@@ -115,7 +115,7 @@ APK 使用 debug 签名（Release 发布包也一样），首次使用请手动�
 `dotnet clean` 或删除 `obj/bin` 再构建，避免复用旧的 fast-deploy 产物。
 Debug 构建还包含一个只用于真机调试的 `DebugBenchActivity`（读取 App 外部文件目录
 `files/bench/` 下的样码图并生成 `bench-report.{json,txt}`），Release 构建不包含它。
-详细验证记录与未验证项见 [04-实测记录](docs/04-实测记录.md) A1–A15、T5、T6 节。
+详细验证记录与未验证项见 [04-实测记录](docs/04-实测记录.md) A1–A16、T5、T6 节。
 
 > 本机若无法访问 nuget.org，在仓库根放置 `NuGet.Config` 指向本机缓存
 > （`fallbackPackageFolders`）。该文件已加入 `.gitignore`，因人而异。
