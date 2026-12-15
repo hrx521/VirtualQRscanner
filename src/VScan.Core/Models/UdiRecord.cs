@@ -29,5 +29,18 @@ public sealed record UdiRecord
     /// <summary>其余 AI 的原始值，键为 AI 字符串。</summary>
     public IReadOnlyDictionary<string, string> Extra { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>
+    /// 是否具备完整 UDI 结构：GS1、有 DI(01)，且至少有一个生产标识
+    /// （批号 10 / 序列号 21 / 生产日期 11 / 有效期 17）。
+    /// 数量 (30) 与未映射 AI 不单独视为生产标识。
+    /// </summary>
+    public bool IsComplete
+        => string.Equals(CodeSystem, "GS1", StringComparison.Ordinal)
+           && !string.IsNullOrWhiteSpace(Di)
+           && (!string.IsNullOrWhiteSpace(Lot)
+               || !string.IsNullOrWhiteSpace(Serial)
+               || ManufactureDate is not null
+               || ExpiryDate is not null);
+
     public static UdiRecord Empty { get; } = new() { CodeSystem = "UNKNOWN" };
 }

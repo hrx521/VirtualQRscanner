@@ -36,12 +36,19 @@ public partial class App : Application
 
             _tlsCertificate = tlsCertificate;
 
+            var settingsStore = new DesktopSettingsStore();
+            DesktopSettings settings = settingsStore.LoadOrCreate();
             _host = new ScanHostService(
                 pcId: "pc-" + Guid.NewGuid().ToString("N")[..6],
                 pcName: Environment.MachineName,
                 pairingStore: new DpapiPairingStore(),
                 historyStore: new JsonHistoryStore(),
-                tlsCertificate: tlsCertificate);
+                tlsCertificate: tlsCertificate)
+            {
+                InjectNonUdi = settings.InjectNonUdi,
+                NonUdiTextStrategy = settings.NonUdiTextStrategy,
+                SettingsStore = settingsStore,
+            };
 
             var window = new MainWindow(_host);
             if (tlsWarning is not null)

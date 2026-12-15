@@ -52,7 +52,11 @@
     </ListBox>
 
     <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="0,12,0,0">
-      <CheckBox x:Name="PauseCheck" Content="暂停注入" />
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <CheckBox x:Name="PauseCheck" Content="暂停注入" />
+        <CheckBox x:Name="InjectNonUdiCheck" Content="注入非 UDI 码"
+                  ToolTip.Tip="没有完整 UDI 结构时也注入；文本策略在 %LOCALAPPDATA%\VScan\settings.json 中配置（canonical / raw）" />
+      </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                   HorizontalAlignment="Right">
         <TextBlock Text="结尾键:" VerticalAlignment="Center" />

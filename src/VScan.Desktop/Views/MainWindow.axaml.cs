@@ -26,6 +26,12 @@ public partial class MainWindow : Window
         DataContext = _host;
 
         PauseCheck.IsCheckedChanged += (_, _) => _host.Paused = PauseCheck.IsChecked == true;
+        InjectNonUdiCheck.IsChecked = _host.InjectNonUdi;
+        InjectNonUdiCheck.IsCheckedChanged += (_, _) =>
+        {
+            _host.InjectNonUdi = InjectNonUdiCheck.IsChecked == true;
+            _host.SaveSettings();
+        };
         TerminatorBox.SelectionChanged += (_, _) =>
         {
             _host.Terminator = TerminatorBox.SelectedIndex switch
